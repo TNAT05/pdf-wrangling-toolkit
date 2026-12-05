@@ -1,0 +1,81 @@
+# .gitignore for pdf-wrangling-toolkit
+# Rule of thumb: ignore things that can be re-created (environments, caches,
+# generated files) or that must stay private (secrets, document text).
+# Source code, docs, examples/*.json and intentional test fixtures stay tracked.
+# Check what a rule matches with:  git check-ignore -v <path>
+
+# --- Python virtual environments ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- Python caches and compiled files ---
+__pycache__/
+*.py[cod]
+*$py.class
+
+# --- Packaging and build artifacts (for when pyproject.toml is added) ---
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# --- Test, coverage and tool caches ---
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# --- Local environment files and secrets ---
+# Never commit passwords, API keys or tokens. Keep a committed ".env.example"
+# (with fake values) if you ever need to document the variable names.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+credentials.*
+
+# --- Generated outputs and personal working files ---
+# Example tour output, scratch folders used in docs/usage.md, and PDFs or
+# converted files created by running the quick-start commands in the repo root.
+examples/output/
+scratch/
+output/
+/*.pdf
+/*.docx
+/*.xlsx
+/*.csv
+/*.html
+/*.png
+/*.jpg
+/*.txt
+# Keep the files that belong to the project even though the rules above are broad.
+!/requirements*.txt
+
+# --- Local RAG indexes (they contain the full text of your documents) ---
+# Name index folders so they match one of these, or keep them outside the repo.
+.rag/
+rag-index*/
+my-index/
+
+# --- Editor and IDE files ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Operating system clutter ---
+.DS_Store
+Thumbs.db
+desktop.ini
