@@ -1,4 +1,4 @@
-"""Command-line interface for the PDF Toolkit (Stage 4, plus the optional Stage 6 ``rag`` group).
+"""Command-line interface for the PDF Toolkit (Stage 4, plus the optional ``rag`` group).
 
 Run it with::
 
@@ -827,8 +827,13 @@ def _unit_range(value: str) -> float:
     return v
 
 
+def _ollama_embedder(model, url, timeout):
+    from .rag import OllamaEmbedder
+    return OllamaEmbedder(model, url, timeout)
+
+
 def cmd_rag_index(a) -> int:
-    from .rag import DEFAULT_CHUNK_OVERLAP, DEFAULT_CHUNK_SIZE, build_index
+    from .rag import build_index
     d = Path(a.index_dir)
     if d.exists() and not d.is_dir():
         raise CLIError(f"Index location {d} exists but is a file.")
@@ -837,13 +842,19 @@ def cmd_rag_index(a) -> int:
     if exists and not (a.append or a.overwrite):
         raise CLIError(f"Index folder {d} already exists. Add --append to add PDFs to it, "
                        "--overwrite to replace it, or choose a new folder.")
-    report = build_index(a.pdfs, d, chunk_size=a.chunk_size, overlap=a.overlap,
-                         overwrite=a.overwrite, append=a.append, password=_pw(a))
+    embedder = _ollama_embedder(a.embed_model, a.ollama_url, a.timeout)
+    if not a.json:
+        print(f"Embedding with local Ollama model {embedder.model!r} at {embedder.client.base_url} "
+              "(nothing leaves this computer).", file=sys.stderr)
+    report = build_index(a.pdfs, d, embedder=embedder, chunk_size=a.chunk_size, overlap=a.overlap,
+                         overwrite=a.overwrite, append=a.append, password=_pw(a), backend=a.store)
     if a.json:
         _json(report.to_dict())
         return EXIT_OK
     print(f"Indexed {len(report.added_sources)} PDF(s), {report.chunks_added} chunk(s) "
-          f"({report.total_chunks} in the index): {report.index_dir}")
+          f"({report.total_chunks} in the index, {report.backend} store): {report.index_dir}")
+    if report.replaced_existing:
+        print("Replaced the previous index in that folder (--overwrite).")
     for s in report.skipped_sources:
         print(f"Skipped (already indexed, same content): {s}")
     for s, pages in report.empty_pages.items():
@@ -855,14 +866,29 @@ def cmd_rag_index(a) -> int:
 
 
 def cmd_rag_ask(a) -> int:
-    if a.llm == "ollama" and not a.model:
-        raise CLIError("--llm ollama needs --model NAME (a model you have already pulled).")
     from .rag import OllamaLLM, RAGIndex
-    llm = OllamaLLM(a.model, a.ollama_host, a.timeout) if a.llm == "ollama" else None
-    if a.llm == "ollama" and not a.json:
-        print(f"Using local Ollama model {a.model!r} at {a.ollama_host} (nothing leaves this computer).",
-              file=sys.stderr)
-    result = RAGIndex.load(a.index_dir).ask(a.question, llm, top_k=a.top_k, min_score=a.min_score)
+    embedder = _ollama_embedder(a.embed_model, a.ollama_url, a.timeout) if a.embed_model else None
+    index = RAGIndex.load(a.index_dir, embedder, base_url=a.ollama_url, timeout=a.timeout)
+    try:
+        if a.retrieve_only:
+            hits = index.retrieve(a.question, a.top_k)
+            if a.json:
+                _json({"question": a.question, "retrieved": [
+                    {"source": r.chunk.source, "page": r.chunk.page, "score": r.score, "text": r.chunk.text}
+                    for r in hits]})
+                return EXIT_OK
+            for n, r in enumerate(hits, 1):
+                snippet = r.chunk.text if len(r.chunk.text) <= 200 else r.chunk.text[:197] + "..."
+                print(f"[{n}] {r.chunk.source}, page {r.chunk.page} (score {r.score:.2f}): {snippet}")
+            print("Retrieval only: no answer was generated.", file=sys.stderr)
+            return EXIT_OK
+        llm = OllamaLLM(a.chat_model, a.ollama_url, a.timeout)
+        if not a.json:
+            print(f"Using local Ollama model {llm.model!r} at {llm.client.base_url} "
+                  "(nothing leaves this computer).", file=sys.stderr)
+        result = index.ask(a.question, llm, top_k=a.top_k, min_score=a.min_score)
+    finally:
+        index.close()
     if a.json:
         _json(result.to_dict())
         return EXIT_OK
@@ -877,23 +903,27 @@ def cmd_rag_ask(a) -> int:
         for r in result.retrieved[:3]:
             print(f"  closest, NOT used as support: {r.chunk.source}, page {r.chunk.page} "
                   f"(score {r.score:.2f})")
-    print("Note: " + ("a local model wrote this from the retrieved passages and can still misstate them. "
-                      if a.llm == "ollama" else "this answer only quotes the retrieved passages (no AI model). ")
-          + "Check the cited pages.", file=sys.stderr)
+    for w in result.warnings:
+        print(f"warning: {w}", file=sys.stderr)
+    print("Note: a local model wrote this from the retrieved passages and can still misstate them. "
+          "Check the cited pages.", file=sys.stderr)
     return EXIT_OK
 
 
 def cmd_rag_info(a) -> int:
-    from .rag.store import VectorStore
-    store = VectorStore.load(a.index_dir)
-    info = {"index_dir": str(a.index_dir), "chunks": len(store), "embedder": store.embedder_spec,
-            "settings": store.settings, "sources": store.sources}
+    from .rag import open_store
+    store = open_store(a.index_dir)
+    try:
+        info = {"index_dir": str(a.index_dir), "backend": store.backend, "chunks": len(store),
+                "embedder": store.embedder_spec, "settings": store.settings, "sources": store.sources}
+    finally:
+        store.close()
     if a.json:
         _json(info)
     else:
-        print(f"Index {a.index_dir}: {info['chunks']} chunk(s), embedder {store.embedder_spec}, "
-              f"settings {store.settings}")
-        for name in store.sources:
+        print(f"Index {a.index_dir}: {info['chunks']} chunk(s), {info['backend']} store, "
+              f"embedder {info['embedder']}, settings {info['settings']}")
+        for name in info["sources"]:
             print(f"  {name}")
     return EXIT_OK
 
@@ -1168,37 +1198,59 @@ def build_parser() -> argparse.ArgumentParser:
 
     # ---- rag (optional)
     rg = group("rag", "Optional: ask questions about PDFs, with page citations",
-               "Needs the optional packages in requirements-rag.txt. Runs entirely on this computer:\n"
-               "no document text is sent anywhere. Answers quote the retrieved passages and cite the\n"
-               "PDF and page; when the text does not support an answer, the command says so.\n"
-               "Matching is by shared words, not meaning (see docs/rag-guide.md for limits).")
-    p = _cmd(rg, "index", cmd_rag_index, "build (or extend) a searchable index from PDFs",
+               "Needs the optional packages in requirements-rag.txt (ChromaDB) and a local Ollama\n"
+               "install with an embedding model and a chat model pulled (see docs/rag-guide.md).\n"
+               "Pipeline: PDF text per page -> chunks -> semantic embeddings (Ollama) -> persistent\n"
+               "Chroma vector index -> retrieve the passages closest in meaning to the question ->\n"
+               "a local Ollama model writes an answer from those passages only, and the command\n"
+               "cites the PDF and page. When the passages do not support an answer it says so.\n"
+               "Everything runs on this computer; Ollama must be at a localhost address.\n"
+               "Settings can also come from PDF_TOOLKIT_OLLAMA_URL, PDF_TOOLKIT_EMBED_MODEL and\n"
+               "PDF_TOOLKIT_CHAT_MODEL.")
+
+    def ollama_opts(p, chat: bool = False) -> None:
+        from .rag.ollama import DEFAULT_CHAT_MODEL, DEFAULT_EMBED_MODEL, DEFAULT_OLLAMA_URL
+        if chat:
+            p.add_argument("--embed-model", default=None, metavar="NAME",
+                           help="Ollama embedding model for the question (default: the model the index was built with)")
+            p.add_argument("--chat-model", default=None, metavar="NAME",
+                           help=f"Ollama model that writes the answer (default: $PDF_TOOLKIT_CHAT_MODEL or {DEFAULT_CHAT_MODEL})")
+        else:
+            p.add_argument("--embed-model", default=None, metavar="NAME",
+                           help=f"Ollama embedding model (default: $PDF_TOOLKIT_EMBED_MODEL or {DEFAULT_EMBED_MODEL})")
+        p.add_argument("--ollama-url", default=None, metavar="URL",
+                       help=f"Ollama server; only localhost/127.0.0.1/[::1] are accepted (default: $PDF_TOOLKIT_OLLAMA_URL or {DEFAULT_OLLAMA_URL})")
+        p.add_argument("--timeout", type=nonneg_float, default=120.0, help="seconds to wait for Ollama (default 120)")
+
+    p = _cmd(rg, "index", cmd_rag_index, "embed PDFs with a local model into a persistent vector index",
              "  pdf-toolkit rag index my-index report.pdf notes.pdf\n"
              "  pdf-toolkit rag index my-index more.pdf --append\n"
-             "  pdf-toolkit rag index my-index report.pdf --chunk-size 600 --overlap 100 --overwrite")
+             "  pdf-toolkit rag index my-index report.pdf --chunk-size 600 --overlap 100 --overwrite\n"
+             "  pdf-toolkit rag index my-index report.pdf --embed-model mxbai-embed-large")
     p.add_argument("index_dir", type=Path, metavar="INDEX_DIR", help="folder for the index (must be new unless --append/--overwrite)")
     p.add_argument("pdfs", type=existing_file, nargs="+", metavar="INPUT.pdf", help="PDF files to index")
     p.add_argument("--chunk-size", type=bounded_int(50, 20000), default=800, help="characters per chunk (default 800)")
     p.add_argument("--overlap", type=bounded_int(0, 19999), default=150, help="characters shared by neighbouring chunks (default 150)")
-    p.add_argument("--append", action="store_true", help="add the PDFs to an existing index")
-    p.add_argument("--overwrite", action="store_true", help="replace an existing index folder")
+    p.add_argument("--append", action="store_true", help="add PDFs to an existing index (same embedding model; identical files are skipped)")
+    p.add_argument("--overwrite", action="store_true", help="replace an existing index folder (only a folder that holds an index)")
+    p.add_argument("--store", choices=("chroma", "numpy"), default="chroma",
+                   help="vector store: chroma = local Chroma database (default); numpy = small built-in store, exact search, no ChromaDB needed")
+    ollama_opts(p)
     add_secret(p, "password", "PDF password")
     _json_flag(p)
-    p = _cmd(rg, "ask", cmd_rag_ask, "answer a question from an index, with page citations",
+    p = _cmd(rg, "ask", cmd_rag_ask, "answer a question from an index using a local LLM, with page citations",
              "  pdf-toolkit rag ask my-index \"What is the notice period?\"\n"
-             "  pdf-toolkit rag ask my-index \"Who signed?\" --top-k 6 --json")
+             "  pdf-toolkit rag ask my-index \"Who signed?\" --top-k 6 --chat-model qwen2.5:3b --json\n"
+             "  pdf-toolkit rag ask my-index \"refund timing\" --retrieve-only")
     p.add_argument("index_dir", type=Path, metavar="INDEX_DIR", help="index folder made by 'rag index'")
     p.add_argument("question", metavar="QUESTION", help="your question (in quotes)")
     p.add_argument("--top-k", type=bounded_int(1, 50), default=4, help="passages to retrieve (default 4)")
-    p.add_argument("--min-score", type=_unit_range, default=0.12, help="minimum similarity for a passage to count as support (default 0.12)")
-    p.add_argument("--llm", choices=("extractive", "ollama"), default="extractive",
-                   help="how to write the answer: quote passages (default) or use a local Ollama model")
-    p.add_argument("--model", default=None, metavar="NAME", help="Ollama model name, e.g. llama3.2 (required with --llm ollama)")
-    p.add_argument("--ollama-host", default="http://localhost:11434", metavar="URL",
-                   help="Ollama server; only localhost/127.0.0.1/[::1] are accepted (default http://localhost:11434)")
-    p.add_argument("--timeout", type=nonneg_float, default=120.0, help="seconds to wait for the model (default 120)")
+    p.add_argument("--min-score", type=_unit_range, default=0.30,
+                   help="minimum cosine similarity for a passage to be sent to the model (default 0.30; scores depend on the embedding model, so tune it)")
+    p.add_argument("--retrieve-only", action="store_true", help="only show the retrieved passages and scores; do not call the chat model")
+    ollama_opts(p, chat=True)
     _json_flag(p)
-    p = _cmd(rg, "info", cmd_rag_info, "show what an index contains",
+    p = _cmd(rg, "info", cmd_rag_info, "show an index's store, embedding model, settings and files",
              "  pdf-toolkit rag info my-index")
     p.add_argument("index_dir", type=Path, metavar="INDEX_DIR", help="index folder")
     _json_flag(p)

@@ -18,7 +18,7 @@ Each stage builds on the one before it. Finish and commit a stage before startin
 | 3 | Modular feature implementation | Code in `src/pdf_toolkit/` | Done (see [stage3-features.md](stage3-features.md)) |
 | 4 | User interface | `cli.py` or a simple Streamlit app | Done: `cli.py` (argparse); no Streamlit app (see [roadmap.md](roadmap.md)) |
 | 5 | Testing | pytest suite in `tests/` with generated sample PDFs | Done (see [test-plan.md](test-plan.md)) |
-| 6 | Optional RAG system | Only built if explicitly requested | Done (requested; optional, local; see [rag-guide.md](rag-guide.md)) |
+| 6 | Optional RAG system | Only built if explicitly requested | Done (requested; optional, local Ollama + vector database; see [rag-guide.md](rag-guide.md)) |
 | 7 | Documentation | README, usage guide, lab report outline, roadmap | Done: [README](../README.md), [usage.md](usage.md), [lab-report-outline.md](lab-report-outline.md), [roadmap.md](roadmap.md) |
 | 8 | GitHub workflow | `.gitignore`, commit conventions, branching, initial commits | Written ([guide](github-workflow.md)) |
 
@@ -50,7 +50,7 @@ For each module in `src/pdf_toolkit/`:
 - Shared fixtures in `tests/conftest.py`.
 
 ### Stage 6: Optional RAG system
-- Not part of the default plan. It was requested and built as an optional local feature; see [rag-guide.md](rag-guide.md).
+- Not part of the default plan. It was requested and built as an optional local feature, later upgraded from word-matching retrieval to Ollama embeddings, a persistent ChromaDB index and Ollama-written answers; see [rag-guide.md](rag-guide.md).
 
 ### Stage 7: Documentation
 - `README.md`: purpose, install, quick start.

@@ -1,6 +1,6 @@
 # Test plan (Stage 5)
 
-This plan explains what the pytest suite covers, how to run it, and what it deliberately does **not** claim. It tests the features that exist today (Stages 3, 4 and 6): the modules in `src/pdf_toolkit/` the command-line interface in `cli.py`, and the optional local RAG module (`tests/test_rag`, 40 tests; behaviour and limits are in [rag-guide.md](rag-guide.md)). There is no Streamlit UI, so it is not tested.
+This plan explains what the pytest suite covers, how to run it, and what it deliberately does **not** claim. It tests the features that exist today (Stages 3, 4 and 6): the modules in `src/pdf_toolkit/` the command-line interface in `cli.py`, and the optional local RAG module (`tests/test_rag`, 65 tests, 5 of which need a real Ollama; behaviour and limits are in [rag-guide.md](rag-guide.md)). There is no Streamlit UI, so it is not tested.
 
 ## 1. How to run
 
@@ -15,7 +15,7 @@ python -m pytest -rs                              # also list why tests were ski
 
 `pytest.ini` sets `testpaths = tests`, puts `src/` on the import path (so no install step or `PYTHONPATH` is needed) and prints a summary of skipped/xfailed tests (`-ra`).
 
-Last full run, re-checked while writing the Stage 7 docs (Linux, Python 3.13, Tesseract 5.3 installed, `main` at commit 4bca564): **291 passed, 1 xfailed, 0 skipped, about 32 s**. With Tesseract hidden from `PATH`: 282 passed, 9 skipped, 1 xfailed. These counts include the optional RAG tests. Versions are unpinned, so results can shift slightly when libraries update.
+Last full run after the RAG upgrade (Linux, Python 3.13, ChromaDB installed, **no Tesseract and no Ollama**): **302 passed, 14 skipped, 1 xfailed, about 24 s**; the skips are 9 Tesseract tests and 5 real-Ollama tests. Without ChromaDB as well: 284 passed, 32 skipped (the Chroma-backed RAG cases skip). The earlier Stage 7 run with Tesseract installed was 291 passed, 1 xfailed, 0 skipped before this change. Both the Tesseract and the real-Ollama tests still need a run on a machine that has them. Versions are unpinned, so results can shift slightly when libraries update.
 
 ### Running the OCR integration tests
 
@@ -58,7 +58,7 @@ Status: **Full** = implemented and tested including error paths; **Partial** = w
 | OCR | `test_ocr` | Partial | Preprocessing (binarize, deskew limits, upscaling, options); engine availability errors with install help; page mapping and option passing with a faked engine; real-Tesseract tests when installed. **Handwriting is Unsupported**: only checked that docs say so, there is no handwriting API, and that a scribble input does not crash. No accuracy is asserted for handwriting |
 | Document intelligence | `test_intelligence` | Partial (rule-based) | Amount parsing in several locales, date formats and ambiguity flags, currency, receipt and invoice fields with evidence/confidence, `None` for unmatched fields, scanned fallback (OCR if available), error handling |
 | CLI | `test_cli` | Full | Help for every command and caveat text; page-range, crop, secure, JSON validation (exit 2); missing/corrupt/encrypted inputs (exit 2 or 1); representative commands for every group (exit 0); dispatch with parsed arguments; passwords never echoed; `python -m pdf_toolkit` entry point |
-| Optional RAG | `test_rag` | Partial | Chunking, local index, retrieval and page citations, the built-in extractive answerer and the Ollama client against a fake local server (no real Ollama run); details in [rag-guide.md](rag-guide.md) |
+| Optional RAG | `test_rag` | Partial | Chunking, page/source metadata through embed, store, retrieve and cite, index persistence (NumPy and Chroma stores), explicit re-index rules, paraphrased-question retrieval with a fake concept embedder, abstention and citation checking with a fake LLM, and the Ollama client and CLI against a fake local HTTP server. `test_ollama_integration.py` (5 tests) uses a real Ollama and installed models and is skipped otherwise; it has **not been run yet** in the environment that produced these notes; details in [rag-guide.md](rag-guide.md) |
 
 ## 4. What the tests deliberately avoid
 

@@ -18,7 +18,7 @@ This page separates what the toolkit **does today** from what could be **improve
 | Invoice and receipt field extraction | Partial | Rules only; no line items; one known failing case (xfail test) |
 | Command-line interface | Implemented | `python -m pdf_toolkit`; run with `PYTHONPATH=src` |
 | pytest suite | Implemented | Generated sample PDFs; Linux only so far; no coverage percentage |
-| Optional local RAG question answering | Implemented, optional | Lexical retrieval; see [rag-guide.md](rag-guide.md) for its own limitations and decisions |
+| Optional local RAG question answering | Implemented, optional | Ollama embeddings, ChromaDB vector store, Ollama answers; quality depends on the models you pull; see [rag-guide.md](rag-guide.md) |
 
 ## 2. Near term: finish what exists
 
@@ -50,7 +50,7 @@ Each of these is real work and may fall short; try them one at a time.
 | XFA form support | Forms that AcroForm code cannot handle | Complex and rarely documented; may not be worth it |
 | Digital signatures (sign and verify) | Integrity and authorship | Needs new dependencies, certificates and careful security review |
 | Text watermarks beyond Latin-1 | Other alphabets | Needs a bundled font and its licence checked |
-| Optional RAG improvements | Better retrieval | Only with approval of new dependencies. See the "Decisions" and "Limitations" sections of [rag-guide.md](rag-guide.md) |
+| Optional RAG improvements | Tuning `--min-score` on real documents, sentence-aware chunking, re-ranking, per-file delete | Measure first (the real-Ollama tests are the starting point). See the "Limitations" section of [rag-guide.md](rag-guide.md) |
 
 ## 4. Research and stretch goals
 

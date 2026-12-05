@@ -31,7 +31,7 @@ Status words: **Implemented** works as described and is tested; **Partial** work
 | OCR | Partial | Printed text via Tesseract; searchable PDFs; image clean-up before OCR |
 | Invoice and receipt fields | Partial | Rule-based extraction of numbers, dates, vendor/merchant and amounts, each with the evidence line it came from |
 | Command-line interface | Implemented | `python -m pdf_toolkit <group> <command>` for everything above |
-| Optional RAG (local questions with page citations) | Implemented, optional | Not needed for anything else; see [its own guide](docs/rag-guide.md) |
+| Optional RAG (local semantic search and LLM answers with page citations) | Implemented, optional | Needs ChromaDB and a local Ollama install with models; not needed for anything else; see [its own guide](docs/rag-guide.md) |
 | Handwriting OCR, XFA forms, redaction, digital signatures, Streamlit UI, packaging with `pyproject.toml` | Not implemented | Listed in the [roadmap](docs/roadmap.md) |
 
 A feature-by-feature table with function names is in [docs/stage3-features.md](docs/stage3-features.md).
@@ -127,7 +127,16 @@ Every function validates its inputs and raises a `PDFToolkitError` subclass (see
 
 ## Optional: ask questions about PDFs (RAG)
 
-An optional, fully local feature builds a search index over your PDFs and answers questions with page citations. Nothing else in the toolkit depends on it. Setup, privacy notes and limitations are in [docs/rag-guide.md](docs/rag-guide.md).
+An optional, fully local feature answers questions about your PDFs with page citations: it embeds the text with a local [Ollama](https://ollama.com) embedding model, stores the vectors in a persistent local vector database (ChromaDB), retrieves the passages closest in meaning to your question, and has a local Ollama model write an answer from those passages only. If the documents do not support an answer, it says so. Nothing leaves your computer, and nothing else in the toolkit depends on it.
+
+```bash
+python -m pip install -r requirements-rag.txt     # adds ChromaDB (optional dependency)
+ollama pull nomic-embed-text && ollama pull llama3.2
+python -m pdf_toolkit rag index my-index contract.pdf
+python -m pdf_toolkit rag ask my-index "How long is the notice period?"
+```
+
+Ollama setup, model and URL configuration, re-indexing rules, privacy notes and limitations are in [docs/rag-guide.md](docs/rag-guide.md).
 
 ## Tests
 
@@ -161,5 +170,5 @@ The suite generates its own small PDFs, so nothing needs downloading. Tests that
 | [docs/github-workflow.md](docs/github-workflow.md) | Git setup, `.gitignore`, commit messages, branches and pull requests |
 | [docs/stage3-features.md](docs/stage3-features.md) | Feature map with function names, examples, limitations |
 | [docs/test-plan.md](docs/test-plan.md) | What the pytest suite covers and what it does not |
-| [docs/rag-guide.md](docs/rag-guide.md) | Optional local question answering |
+| [docs/rag-guide.md](docs/rag-guide.md) | Optional local question answering (Ollama + vector database) |
 | [docs/project-plan.md](docs/project-plan.md) | The staged plan and folder structure |

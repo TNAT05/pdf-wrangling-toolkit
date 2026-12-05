@@ -1,24 +1,23 @@
-# Optional RAG dependencies (Stage 6). The core toolkit does NOT need this file.
+# Optional RAG dependencies. The core toolkit does NOT need this file.
 #   python -m pip install -r requirements.txt
 #   python -m pip install -r requirements-rag.txt
-# Everything enabled below runs locally and sends nothing over the network.
+# Everything below runs locally. No document text or question is sent over the internet.
 
-# ENABLED: vector math and index storage (local; already installed as a pandas/OpenCV dependency).
+# Vector math and the small built-in store (--store numpy). Already installed as a pandas/OpenCV dependency.
 numpy
 
+# ChromaDB: the local, persistent vector database used by default. It stores chunk vectors and
+# text in a folder on disk and does fast nearest-neighbour search, so an index survives between
+# runs. The toolkit disables Chroma's anonymous telemetry and always supplies its own vectors,
+# so Chroma never downloads or runs an embedding model. It is a large install (it brings
+# onnxruntime and other packages), which is why it lives here and not in requirements.txt.
+chromadb
+
 # ---------------------------------------------------------------------------
-# Ollama (CHOSEN for answers) is a separate program from ollama.com, not a pip package: the
-# toolkit talks to it over localhost with the standard library. Local only; multi-GB model
-# you pull yourself. See docs/rag-guide.md.
-#
-# NOT ENABLED. Other candidates; each needs the project owner's approval first.
-#
-# sentence-transformers   LOCAL embeddings. Runs on your machine (pulls in PyTorch, roughly
-#                         1-2 GB installed). Downloads the model weights once from the
-#                         Hugging Face Hub (no document text is sent); offline afterwards.
-# chromadb                LOCAL vector database (persistent folder). Not needed at this scale;
-#                         the built-in NumPy store is enough. Check its anonymous-telemetry
-#                         setting before use.
-# anthropic / openai      EXTERNAL LLM APIs. Sends the question AND the retrieved document
-#                         passages to the provider; needs a paid API key; the key must come
-#                         from an environment variable, never from a file in the repository.
+# Ollama is NOT a pip package. Install the program from https://ollama.com, then pull a model
+# for embeddings and one for answers (one-time downloads you start yourself; the toolkit never
+# downloads models):
+#   ollama pull nomic-embed-text
+#   ollama pull llama3.2
+# The toolkit talks to it over localhost with the Python standard library, so no HTTP client
+# package is needed. See docs/rag-guide.md.
