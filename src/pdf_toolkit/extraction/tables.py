@@ -8,6 +8,27 @@ from .._common import PageSpec, PathLike, parse_pages, require_file
 from ..exceptions import PDFEncryptedError, PDFFileError
 
 
+def _is_password_error(exc: BaseException) -> bool:
+    """True if ``exc`` (or anything it wraps) signals a missing/wrong PDF password.
+
+    Newer pdfplumber versions wrap pdfminer's ``PDFPasswordIncorrect`` in a generic
+    ``PdfminerException`` with an empty message, so check the exception chain and
+    ``args`` as well as the name and message.
+    """
+    seen: set[int] = set()
+    stack: list[BaseException] = [exc]
+    while stack:
+        e = stack.pop()
+        if id(e) in seen:
+            continue
+        seen.add(id(e))
+        if "password" in type(e).__name__.lower() or "password" in str(e).lower():
+            return True
+        stack.extend(a for a in e.args if isinstance(a, BaseException))
+        stack.extend(x for x in (e.__cause__, e.__context__) if x is not None)
+    return False
+
+
 def extract_tables(path: PathLike, pages: PageSpec = None, password: str | None = None,
                    table_settings: dict | None = None,
                    header: bool = True) -> list[tuple[int, pd.DataFrame]]:
@@ -23,8 +44,7 @@ def extract_tables(path: PathLike, pages: PageSpec = None, password: str | None 
     try:
         pdf = pdfplumber.open(p, password=password or "")
     except Exception as exc:
-        name = type(exc).__name__
-        if "Password" in name or "password" in str(exc).lower():
+        if _is_password_error(exc):
             raise PDFEncryptedError(f"{p} is encrypted; supply the correct password.") from exc
         raise PDFFileError(f"Could not open {p}: {exc}") from exc
     results: list[tuple[int, pd.DataFrame]] = []
