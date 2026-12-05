@@ -1,4 +1,4 @@
-"""Command-line interface for the PDF Toolkit (Stage 4).
+"""Command-line interface for the PDF Toolkit (Stage 4, plus the optional Stage 6 ``rag`` group).
 
 Run it with::
 
@@ -815,6 +815,89 @@ def cmd_intel_receipt(a) -> int:
     return _cmd_intel(a, "extract_receipt_from_pdf", "receipt")
 
 
+
+# --------------------------------------------------------------------------- rag (optional)
+def _unit_range(value: str) -> float:
+    try:
+        v = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {value!r}") from None
+    if not -1.0 <= v <= 1.0:
+        raise argparse.ArgumentTypeError("must be between -1 and 1")
+    return v
+
+
+def cmd_rag_index(a) -> int:
+    from .rag import DEFAULT_CHUNK_OVERLAP, DEFAULT_CHUNK_SIZE, build_index
+    d = Path(a.index_dir)
+    if d.exists() and not d.is_dir():
+        raise CLIError(f"Index location {d} exists but is a file.")
+    _check_location(d)
+    exists = d.is_dir() and any(d.iterdir())
+    if exists and not (a.append or a.overwrite):
+        raise CLIError(f"Index folder {d} already exists. Add --append to add PDFs to it, "
+                       "--overwrite to replace it, or choose a new folder.")
+    report = build_index(a.pdfs, d, chunk_size=a.chunk_size, overlap=a.overlap,
+                         overwrite=a.overwrite, append=a.append, password=_pw(a))
+    if a.json:
+        _json(report.to_dict())
+        return EXIT_OK
+    print(f"Indexed {len(report.added_sources)} PDF(s), {report.chunks_added} chunk(s) "
+          f"({report.total_chunks} in the index): {report.index_dir}")
+    for s in report.skipped_sources:
+        print(f"Skipped (already indexed, same content): {s}")
+    for s, pages in report.empty_pages.items():
+        print(f"warning: {s}: no text on page(s) {', '.join(map(str, pages))}; scanned pages "
+              "need OCR first (pdf-toolkit ocr searchable).", file=sys.stderr)
+    print("Note: the index holds the text of your documents. Keep it out of source control "
+          "and share it only as you would the PDFs.", file=sys.stderr)
+    return EXIT_OK
+
+
+def cmd_rag_ask(a) -> int:
+    if a.llm == "ollama" and not a.model:
+        raise CLIError("--llm ollama needs --model NAME (a model you have already pulled).")
+    from .rag import OllamaLLM, RAGIndex
+    llm = OllamaLLM(a.model, a.ollama_host, a.timeout) if a.llm == "ollama" else None
+    if a.llm == "ollama" and not a.json:
+        print(f"Using local Ollama model {a.model!r} at {a.ollama_host} (nothing leaves this computer).",
+              file=sys.stderr)
+    result = RAGIndex.load(a.index_dir).ask(a.question, llm, top_k=a.top_k, min_score=a.min_score)
+    if a.json:
+        _json(result.to_dict())
+        return EXIT_OK
+    print(result.answer)
+    if result.supported:
+        print("\nSources:")
+        for c in result.citations:
+            snippet = c.excerpt if len(c.excerpt) <= 160 else c.excerpt[:157] + "..."
+            print(f"  [{c.number}] {c.source}, page {c.page} (score {c.score:.2f}): {snippet}")
+    else:
+        print(f"({result.reason})")
+        for r in result.retrieved[:3]:
+            print(f"  closest, NOT used as support: {r.chunk.source}, page {r.chunk.page} "
+                  f"(score {r.score:.2f})")
+    print("Note: " + ("a local model wrote this from the retrieved passages and can still misstate them. "
+                      if a.llm == "ollama" else "this answer only quotes the retrieved passages (no AI model). ")
+          + "Check the cited pages.", file=sys.stderr)
+    return EXIT_OK
+
+
+def cmd_rag_info(a) -> int:
+    from .rag.store import VectorStore
+    store = VectorStore.load(a.index_dir)
+    info = {"index_dir": str(a.index_dir), "chunks": len(store), "embedder": store.embedder_spec,
+            "settings": store.settings, "sources": store.sources}
+    if a.json:
+        _json(info)
+    else:
+        print(f"Index {a.index_dir}: {info['chunks']} chunk(s), embedder {store.embedder_spec}, "
+              f"settings {store.settings}")
+        for name in store.sources:
+            print(f"  {name}")
+    return EXIT_OK
+
+
 # --------------------------------------------------------------------------- parser
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -1082,6 +1165,43 @@ def build_parser() -> argparse.ArgumentParser:
     p = _cmd(it, "receipt", cmd_intel_receipt, "extract merchant, date, totals and payment method as JSON",
              "  pdf-toolkit intelligence receipt receipt.pdf --month-first")
     intel_opts(p)
+
+    # ---- rag (optional)
+    rg = group("rag", "Optional: ask questions about PDFs, with page citations",
+               "Needs the optional packages in requirements-rag.txt. Runs entirely on this computer:\n"
+               "no document text is sent anywhere. Answers quote the retrieved passages and cite the\n"
+               "PDF and page; when the text does not support an answer, the command says so.\n"
+               "Matching is by shared words, not meaning (see docs/rag-guide.md for limits).")
+    p = _cmd(rg, "index", cmd_rag_index, "build (or extend) a searchable index from PDFs",
+             "  pdf-toolkit rag index my-index report.pdf notes.pdf\n"
+             "  pdf-toolkit rag index my-index more.pdf --append\n"
+             "  pdf-toolkit rag index my-index report.pdf --chunk-size 600 --overlap 100 --overwrite")
+    p.add_argument("index_dir", type=Path, metavar="INDEX_DIR", help="folder for the index (must be new unless --append/--overwrite)")
+    p.add_argument("pdfs", type=existing_file, nargs="+", metavar="INPUT.pdf", help="PDF files to index")
+    p.add_argument("--chunk-size", type=bounded_int(50, 20000), default=800, help="characters per chunk (default 800)")
+    p.add_argument("--overlap", type=bounded_int(0, 19999), default=150, help="characters shared by neighbouring chunks (default 150)")
+    p.add_argument("--append", action="store_true", help="add the PDFs to an existing index")
+    p.add_argument("--overwrite", action="store_true", help="replace an existing index folder")
+    add_secret(p, "password", "PDF password")
+    _json_flag(p)
+    p = _cmd(rg, "ask", cmd_rag_ask, "answer a question from an index, with page citations",
+             "  pdf-toolkit rag ask my-index \"What is the notice period?\"\n"
+             "  pdf-toolkit rag ask my-index \"Who signed?\" --top-k 6 --json")
+    p.add_argument("index_dir", type=Path, metavar="INDEX_DIR", help="index folder made by 'rag index'")
+    p.add_argument("question", metavar="QUESTION", help="your question (in quotes)")
+    p.add_argument("--top-k", type=bounded_int(1, 50), default=4, help="passages to retrieve (default 4)")
+    p.add_argument("--min-score", type=_unit_range, default=0.12, help="minimum similarity for a passage to count as support (default 0.12)")
+    p.add_argument("--llm", choices=("extractive", "ollama"), default="extractive",
+                   help="how to write the answer: quote passages (default) or use a local Ollama model")
+    p.add_argument("--model", default=None, metavar="NAME", help="Ollama model name, e.g. llama3.2 (required with --llm ollama)")
+    p.add_argument("--ollama-host", default="http://localhost:11434", metavar="URL",
+                   help="Ollama server; only localhost/127.0.0.1/[::1] are accepted (default http://localhost:11434)")
+    p.add_argument("--timeout", type=nonneg_float, default=120.0, help="seconds to wait for the model (default 120)")
+    _json_flag(p)
+    p = _cmd(rg, "info", cmd_rag_info, "show what an index contains",
+             "  pdf-toolkit rag info my-index")
+    p.add_argument("index_dir", type=Path, metavar="INDEX_DIR", help="index folder")
+    _json_flag(p)
     return parser
 
 
@@ -1107,8 +1227,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"error: {_scrub(str(exc))}", file=sys.stderr)
         return EXIT_FAILED
     except ImportError as exc:
+        hint = "requirements-rag.txt" if args.group == "rag" else "requirements.txt"
         print(f"error: a required package is missing ({exc.name or exc}). "
-              "Install the dependencies: pip install -r requirements.txt", file=sys.stderr)
+              f"Install the dependencies: pip install -r {hint}", file=sys.stderr)
         return EXIT_FAILED
     except KeyboardInterrupt:
         print("Interrupted.", file=sys.stderr)

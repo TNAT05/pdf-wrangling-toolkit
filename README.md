@@ -61,6 +61,16 @@ Limits worth knowing:
 - OCR needs the **Tesseract executable and language data installed separately** (see [docs/environment-setup.md](docs/environment-setup.md)) and handles printed text only. Scanned handwriting will not be read reliably and there is no handwriting command.
 - Table detection works best on ruled tables (`--borderless` is a rough guess); `convert docx` is best-effort; `secure fill` supports AcroForm fields only (no XFA or flat forms); `pages crop` hides content but does not remove it; invoice/receipt extraction is rule-based and must be checked by a person.
 
+### Optional: ask questions about PDFs (RAG)
+
+```bash
+python -m pip install -r requirements-rag.txt
+python -m pdf_toolkit rag index my-index contract.pdf
+python -m pdf_toolkit rag ask my-index "What is the notice period?"
+```
+
+Answers quote the retrieved passages and cite the PDF and page, or say the documents do not support an answer. Everything runs locally; see [docs/rag-guide.md](docs/rag-guide.md) for privacy, setup and limitations.
+
 ## Tests
 
 ```bash

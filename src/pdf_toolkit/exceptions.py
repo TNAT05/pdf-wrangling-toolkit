@@ -27,3 +27,15 @@ class OCRUnavailableError(PDFToolkitError):
 
 class UnsupportedFeatureError(PDFToolkitError):
     """The PDF lacks the feature needed (e.g. no form fields) or it is unsupported."""
+
+
+class RAGError(PDFToolkitError):
+    """Base class for errors in the optional ``pdf_toolkit.rag`` package."""
+
+
+class RAGDependencyError(RAGError):
+    """An optional RAG dependency (or provider) is not installed or not configured."""
+
+
+class RAGIndexError(RAGError):
+    """The RAG index is missing, corrupt, incompatible or would be overwritten."""

@@ -1,0 +1,24 @@
+# Optional RAG dependencies (Stage 6). The core toolkit does NOT need this file.
+#   python -m pip install -r requirements.txt
+#   python -m pip install -r requirements-rag.txt
+# Everything enabled below runs locally and sends nothing over the network.
+
+# ENABLED: vector math and index storage (local; already installed as a pandas/OpenCV dependency).
+numpy
+
+# ---------------------------------------------------------------------------
+# Ollama (CHOSEN for answers) is a separate program from ollama.com, not a pip package: the
+# toolkit talks to it over localhost with the standard library. Local only; multi-GB model
+# you pull yourself. See docs/rag-guide.md.
+#
+# NOT ENABLED. Other candidates; each needs the project owner's approval first.
+#
+# sentence-transformers   LOCAL embeddings. Runs on your machine (pulls in PyTorch, roughly
+#                         1-2 GB installed). Downloads the model weights once from the
+#                         Hugging Face Hub (no document text is sent); offline afterwards.
+# chromadb                LOCAL vector database (persistent folder). Not needed at this scale;
+#                         the built-in NumPy store is enough. Check its anonymous-telemetry
+#                         setting before use.
+# anthropic / openai      EXTERNAL LLM APIs. Sends the question AND the retrieved document
+#                         passages to the provider; needs a paid API key; the key must come
+#                         from an environment variable, never from a file in the repository.
