@@ -2,7 +2,7 @@
 
 Code lives in `src/pdf_toolkit/`. Every function takes a path (`str` or `pathlib.Path`), validates it, and raises a `PDFToolkitError` subclass (see `exceptions.py`) with an actionable message instead of a raw library error. A runnable tour of every feature is in [`examples/stage3_feature_tour.py`](../examples/stage3_feature_tour.py); tests are in `tests/` (install `requirements-dev.txt`, then `python -m pytest`; see [test-plan.md](test-plan.md)).
 
-Until packaging (`pyproject.toml`) exists, use `PYTHONPATH=src` or `pip install` after Stage 4+; the example and tests add `src/` to `sys.path` themselves.
+Until packaging (`pyproject.toml`) exists, use `PYTHONPATH=src` (there is nothing to `pip install` yet); the example and tests add `src/` to `sys.path` themselves.
 
 ## Conventions
 

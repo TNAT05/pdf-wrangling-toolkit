@@ -1,7 +1,7 @@
 # PDF Toolkit: Project Plan and Folder Structure
 
 **Course:** Data Wrangling, Lab 3
-**Current stage:** Stage 3 (feature modules). Code and focused checks exist; the CLI/UI, full pytest plan and sample-PDF set are still to come.
+**Current stage:** Stage 7 (documentation). Stages 1 to 6 are done; Stage 8 (GitHub workflow) has not started. There is no Streamlit UI.
 
 This document is the roadmap for building PDF Toolkit, a modular Python package for extracting, editing, generating, converting, securing and OCR-ing PDF files. It is written so that a student can reproduce the project from scratch and extend it one stage at a time.
 
@@ -14,12 +14,12 @@ Each stage builds on the one before it. Finish and commit a stage before startin
 | # | Stage | Main output | Status |
 |---|-------|-------------|--------|
 | 1 | Project plan and folder structure | This document and the empty folder skeleton | Done |
-| 2 | Environment setup | Python version, `requirements*.txt`, `pyproject.toml`, Tesseract install notes | In progress |
+| 2 | Environment setup | Python version, `requirements*.txt`, Tesseract install notes | Done (see [environment-setup.md](environment-setup.md)); `pyproject.toml` and version pinning not done, see [roadmap.md](roadmap.md) |
 | 3 | Modular feature implementation | Code in `src/pdf_toolkit/` | Done (see [stage3-features.md](stage3-features.md)) |
-| 4 | User interface | `cli.py` or a simple Streamlit app | Not started |
+| 4 | User interface | `cli.py` or a simple Streamlit app | Done: `cli.py` (argparse); no Streamlit app (see [roadmap.md](roadmap.md)) |
 | 5 | Testing | pytest suite in `tests/` with generated sample PDFs | Done (see [test-plan.md](test-plan.md)) |
-| 6 | Optional RAG system | Only built if explicitly requested | Not planned |
-| 7 | Documentation | README, usage guide, lab report outline, roadmap | Not started |
+| 6 | Optional RAG system | Only built if explicitly requested | Done (requested; optional, local; see [rag-guide.md](rag-guide.md)) |
+| 7 | Documentation | README, usage guide, lab report outline, roadmap | Done: [README](../README.md), [usage.md](usage.md), [lab-report-outline.md](lab-report-outline.md), [roadmap.md](roadmap.md) |
 | 8 | GitHub workflow | `.gitignore`, commit conventions, branching, initial commits | Not started |
 
 ### Stage 1: Project plan and folder structure
@@ -31,7 +31,7 @@ Full instructions: [environment-setup.md](environment-setup.md).
 - Python 3.12 in a `.venv` virtual environment.
 - Runtime dependencies listed (unpinned for now) in `requirements.txt` at the repository root.
 - Tesseract OCR installed separately, since `pytesseract` only calls the `tesseract` program.
-- Still to do: `requirements-dev.txt` (pytest, linters), `pyproject.toml` with the `src/` layout, and pinned versions.
+- `requirements-dev.txt` (pytest) was added in Stage 5. Still to do: `pyproject.toml` with the `src/` layout, linters, and pinned versions (see [roadmap.md](roadmap.md)).
 
 ### Stage 3: Modular feature implementation
 For each module in `src/pdf_toolkit/`:
@@ -42,7 +42,7 @@ For each module in `src/pdf_toolkit/`:
 - Raise project-specific errors from `exceptions.py` instead of leaking low-level library errors.
 
 ### Stage 4: Interface
-- Either a command-line interface in `cli.py` (for example with `argparse`) or a simple Streamlit app. Pick one first; the other can come later.
+- A command-line interface in `cli.py` using `argparse` was chosen and built. A Streamlit app was not built.
 
 ### Stage 5: Testing
 - A pytest plan with one test folder per package area.
@@ -50,7 +50,7 @@ For each module in `src/pdf_toolkit/`:
 - Shared fixtures in `tests/conftest.py`.
 
 ### Stage 6: Optional RAG system
-- Not part of the default plan. Only designed and built if requested later.
+- Not part of the default plan. It was requested and built as an optional local feature; see [rag-guide.md](rag-guide.md).
 
 ### Stage 7: Documentation
 - `README.md`: purpose, install, quick start.
@@ -135,7 +135,7 @@ pdf-toolkit/
 │   ├── lab-report-outline.md
 │   └── roadmap.md
 └── examples/
-    └── basic_workflow.py
+    └── stage3_feature_tour.py
 ```
 
 ### What each part is for
@@ -150,10 +150,10 @@ pdf-toolkit/
 | `security/` | Encryption and passwords, form fields, file-size compression |
 | `ocr/` | Image clean-up before OCR and the OCR call itself |
 | `intelligence/` | Rule-based field extraction from receipts and invoices, built on extraction and OCR |
-| `cli.py` | Command-line entry point (Stage 4) |
+| `cli.py`, `__main__.py` | Command-line entry point (Stage 4), run as `python -m pdf_toolkit` |
 | `tests/` | pytest suite mirroring the package layout (Stage 5) |
 | `docs/` | Usage guide, lab report outline, roadmap (Stage 7) |
-| `examples/` | Runnable end-to-end example (Stage 7) |
+| `examples/` | Runnable feature tour (`stage3_feature_tour.py`) and the JSON inputs for `generate report` and `generate invoice` |
 
 The `src/` layout keeps the package out of the import path until it is installed (for example with `pip install -e .`), which catches packaging mistakes early.
 

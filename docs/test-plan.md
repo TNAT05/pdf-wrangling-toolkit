@@ -1,6 +1,6 @@
 # Test plan (Stage 5)
 
-This plan explains what the pytest suite covers, how to run it, and what it deliberately does **not** claim. It tests the features that exist today (Stages 3 and 4): the modules in `src/pdf_toolkit/` and the command-line interface in `cli.py`. There is no Streamlit UI and no RAG code yet, so neither is tested.
+This plan explains what the pytest suite covers, how to run it, and what it deliberately does **not** claim. It tests the features that exist today (Stages 3, 4 and 6): the modules in `src/pdf_toolkit/` the command-line interface in `cli.py`, and the optional local RAG module (`tests/test_rag`, 40 tests; behaviour and limits are in [rag-guide.md](rag-guide.md)). There is no Streamlit UI, so it is not tested.
 
 ## 1. How to run
 
@@ -15,7 +15,7 @@ python -m pytest -rs                              # also list why tests were ski
 
 `pytest.ini` sets `testpaths = tests`, puts `src/` on the import path (so no install step or `PYTHONPATH` is needed) and prints a summary of skipped/xfailed tests (`-ra`).
 
-Last full run (Linux, Python 3.13, Tesseract 5.3 installed): **251 passed, 1 xfailed, 0 skipped, about 22 s**. With Tesseract hidden from `PATH`: 242 passed, 9 skipped, 1 xfailed. Versions are unpinned, so results can shift slightly when libraries update.
+Last full run, re-checked while writing the Stage 7 docs (Linux, Python 3.13, Tesseract 5.3 installed, `main` at commit 4bca564): **291 passed, 1 xfailed, 0 skipped, about 32 s**. With Tesseract hidden from `PATH`: 282 passed, 9 skipped, 1 xfailed. These counts include the optional RAG tests. Versions are unpinned, so results can shift slightly when libraries update.
 
 ### Running the OCR integration tests
 
@@ -58,6 +58,7 @@ Status: **Full** = implemented and tested including error paths; **Partial** = w
 | OCR | `test_ocr` | Partial | Preprocessing (binarize, deskew limits, upscaling, options); engine availability errors with install help; page mapping and option passing with a faked engine; real-Tesseract tests when installed. **Handwriting is Unsupported**: only checked that docs say so, there is no handwriting API, and that a scribble input does not crash. No accuracy is asserted for handwriting |
 | Document intelligence | `test_intelligence` | Partial (rule-based) | Amount parsing in several locales, date formats and ambiguity flags, currency, receipt and invoice fields with evidence/confidence, `None` for unmatched fields, scanned fallback (OCR if available), error handling |
 | CLI | `test_cli` | Full | Help for every command and caveat text; page-range, crop, secure, JSON validation (exit 2); missing/corrupt/encrypted inputs (exit 2 or 1); representative commands for every group (exit 0); dispatch with parsed arguments; passwords never echoed; `python -m pdf_toolkit` entry point |
+| Optional RAG | `test_rag` | Partial | Chunking, local index, retrieval and page citations, the built-in extractive answerer and the Ollama client against a fake local server (no real Ollama run); details in [rag-guide.md](rag-guide.md) |
 
 ## 4. What the tests deliberately avoid
 
@@ -74,7 +75,7 @@ Status: **Full** = implemented and tested including error paths; **Partial** = w
 | Invoice number without a digit | Design choice | An id like `ABCDEF` is not detected (a digit is required); tested as current behaviour |
 | `convert csv/excel` with `header=False` | Quirk | The written file begins with a `0,1,...` column-label line before the data rows; tests only check that the data rows are present |
 | Scanned receipts/invoices | Partial | OCR results depend on scan quality; tests use one clean synthetic scan |
-| XFA forms, digital signatures, redaction, handwriting OCR, Streamlit UI, RAG | Not implemented | Not tested; nothing is claimed |
+| XFA forms, digital signatures, redaction, handwriting OCR, Streamlit UI | Not implemented | Not tested; nothing is claimed |
 | Cross-platform runs | Not covered | Run on Linux only in this stage; Windows/macOS runs are the user's to confirm |
 | Code-coverage percentage | Not measured | `pytest-cov` is not a dependency yet |
 | Real-world PDFs | Not covered | Only small synthetic files; scanned pages, odd fonts and huge files are untested |
