@@ -1,7 +1,7 @@
 # PDF Toolkit: Project Plan and Folder Structure
 
 **Course:** Data Wrangling, Lab 3
-**Current stage:** Stage 2 (environment setup). No application code, tests or sample PDFs have been added yet.
+**Current stage:** Stage 3 (feature modules). Code and focused checks exist; the CLI/UI, full pytest plan and sample-PDF set are still to come.
 
 This document is the roadmap for building PDF Toolkit, a modular Python package for extracting, editing, generating, converting, securing and OCR-ing PDF files. It is written so that a student can reproduce the project from scratch and extend it one stage at a time.
 
@@ -15,7 +15,7 @@ Each stage builds on the one before it. Finish and commit a stage before startin
 |---|-------|-------------|--------|
 | 1 | Project plan and folder structure | This document and the empty folder skeleton | Done |
 | 2 | Environment setup | Python version, `requirements*.txt`, `pyproject.toml`, Tesseract install notes | In progress |
-| 3 | Modular feature implementation | Code in `src/pdf_toolkit/` | Not started |
+| 3 | Modular feature implementation | Code in `src/pdf_toolkit/` | Done (see [stage3-features.md](stage3-features.md)) |
 | 4 | User interface | `cli.py` or a simple Streamlit app | Not started |
 | 5 | Testing | pytest suite in `tests/` with sample PDFs | Not started |
 | 6 | Optional RAG system | Only built if explicitly requested | Not planned |

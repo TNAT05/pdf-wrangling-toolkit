@@ -2,7 +2,7 @@
 
 PDF Toolkit for the Data Wrangling Lab 3 assignment: a modular Python package for extracting, editing, generating, converting, securing and OCR-ing PDF files.
 
-**Status:** Stage 2 (environment setup). No application code yet.
+**Status:** Stage 3 (feature modules) implemented in `src/pdf_toolkit/`. No CLI/UI yet (Stage 4); only focused checks exist, not the full test plan (Stage 5).
 
 ## Setup
 
@@ -12,4 +12,8 @@ To set up Python 3.12, a `.venv` virtual environment, the packages in [`requirem
 
 See [docs/project-plan.md](docs/project-plan.md) for the full staged plan, the recommended folder structure, the intended libraries and known limitations.
 
-The empty folders under `src/`, `tests/` and `examples/` hold `.gitkeep` files so Git tracks them until real files are added in later stages.
+`.gitkeep` files remain only in folders that are still empty (`tests/samples/`).
+
+## Features
+
+See [docs/stage3-features.md](docs/stage3-features.md) for the feature map, short examples and limitations, and run `python examples/stage3_feature_tour.py` for a working tour.
