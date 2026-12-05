@@ -1,6 +1,6 @@
 # pdf-wrangling-toolkit
 
-PDF Toolkit is a modular Python package, written for the Data Wrangling Lab 3 assignment, for working with PDF files: extracting content, editing pages, generating new PDFs, converting to other formats, adding passwords, and running OCR on scanned pages. You can use it as a Python library or from the command line.
+PDF Toolkit is a modular Python package for working with PDF files: extracting content, editing pages, generating new PDFs, converting to other formats, adding passwords, and running OCR on scanned pages. You can use it as a Python library or from the command line.
 
 It is a student project built on existing libraries (PyMuPDF, pypdf, pdfplumber, ReportLab, pandas, pytesseract, OpenCV, pdf2docx). It wraps them with consistent page handling, safe output rules and clear error messages. It does not replace them, and several features are best-effort (see [Limitations](#limitations)).
 
