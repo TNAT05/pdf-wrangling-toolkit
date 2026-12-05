@@ -1,0 +1,21 @@
+# PDF Toolkit runtime dependencies (Stage 2 starter list).
+# These are PyPI package names. Some import under a different name:
+#   pymupdf -> import pymupdf  (legacy name: import fitz)
+#   fpdf2   -> import fpdf
+#   opencv-python -> import cv2
+#   Pillow  -> import PIL
+# Versions are intentionally not pinned yet; they will be pinned in a later stage.
+# pytesseract also needs the Tesseract OCR program installed separately.
+# See docs/environment-setup.md for the full setup guide.
+
+pymupdf
+pypdf
+pdfplumber
+reportlab
+fpdf2
+pandas
+openpyxl
+pytesseract
+opencv-python
+pdf2docx
+Pillow

@@ -1,7 +1,7 @@
 # PDF Toolkit: Project Plan and Folder Structure
 
 **Course:** Data Wrangling, Lab 3
-**Current stage:** Stage 1 (project plan and folder structure). No application code, dependencies, tests or sample PDFs are added at this stage.
+**Current stage:** Stage 2 (environment setup). No application code, tests or sample PDFs have been added yet.
 
 This document is the roadmap for building PDF Toolkit, a modular Python package for extracting, editing, generating, converting, securing and OCR-ing PDF files. It is written so that a student can reproduce the project from scratch and extend it one stage at a time.
 
@@ -13,8 +13,8 @@ Each stage builds on the one before it. Finish and commit a stage before startin
 
 | # | Stage | Main output | Status |
 |---|-------|-------------|--------|
-| 1 | Project plan and folder structure | This document and the empty folder skeleton | In progress |
-| 2 | Environment setup | Python version, `requirements*.txt`, `pyproject.toml`, Tesseract install notes | Not started |
+| 1 | Project plan and folder structure | This document and the empty folder skeleton | Done |
+| 2 | Environment setup | Python version, `requirements*.txt`, `pyproject.toml`, Tesseract install notes | In progress |
 | 3 | Modular feature implementation | Code in `src/pdf_toolkit/` | Not started |
 | 4 | User interface | `cli.py` or a simple Streamlit app | Not started |
 | 5 | Testing | pytest suite in `tests/` with sample PDFs | Not started |
@@ -27,14 +27,11 @@ Each stage builds on the one before it. Finish and commit a stage before startin
 - Optionally create the empty folder skeleton so later stages have a place to land.
 
 ### Stage 2: Environment setup
-- Choose and document a supported Python version (to be confirmed against each library's current requirements; Python 3.10+ is a reasonable starting assumption).
-- Create a virtual environment and list runtime dependencies in `requirements.txt` and development tools (pytest, linters) in `requirements-dev.txt`.
-- Describe the project in `pyproject.toml` using the `src/` layout.
-- Install the Tesseract OCR engine, which is a separate program, not a pip package. `pytesseract` only calls it.
-  - **Windows:** install a Tesseract build (for example the installer linked from the official Tesseract documentation) and add it to `PATH`, or set `pytesseract.pytesseract.tesseract_cmd`.
-  - **Linux (Debian/Ubuntu):** `sudo apt install tesseract-ocr` plus any extra language packs.
-  - **macOS:** `brew install tesseract`.
-  - Verify with `tesseract --version`.
+Full instructions: [environment-setup.md](environment-setup.md).
+- Python 3.12 in a `.venv` virtual environment.
+- Runtime dependencies listed (unpinned for now) in `requirements.txt` at the repository root.
+- Tesseract OCR installed separately, since `pytesseract` only calls the `tesseract` program.
+- Still to do: `requirements-dev.txt` (pytest, linters), `pyproject.toml` with the `src/` layout, and pinned versions.
 
 ### Stage 3: Modular feature implementation
 For each module in `src/pdf_toolkit/`:
@@ -164,7 +161,7 @@ The `src/` layout keeps the package out of the import path until it is installed
 
 ## 3. Intended libraries
 
-These are planned, not yet installed. Exact versions and capabilities are confirmed in Stage 2.
+These are listed in `requirements.txt` (Stage 2). Exact versions are pinned and capabilities confirmed in later stages.
 
 | Library | Planned use (to be verified) |
 |---------|-------------------------------|
@@ -198,7 +195,7 @@ These are planned, not yet installed. Exact versions and capabilities are confir
 
 These are open questions, not claims. Check each one against current official documentation before relying on it.
 
-- [ ] Minimum Python version supported by every library in the list.
+- [x] Minimum Python version supported by every library in the list (Python 3.12 chosen; see [environment-setup.md](environment-setup.md)).
 - [ ] Whether `pymupdf` or `pypdf` is the better fit for each page and security operation.
 - [ ] Which encryption algorithms (for example AES-256) the chosen library supports for writing.
 - [ ] How well `pdfplumber` handles borderless tables in the sample PDFs.
