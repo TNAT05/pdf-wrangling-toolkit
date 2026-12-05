@@ -1,0 +1,15 @@
+{
+  "title": "Quarterly Summary",
+  "subtitle": "Data Wrangling Lab",
+  "author": "Student Name",
+  "sections": [
+    {
+      "heading": "Overview",
+      "paragraphs": ["This report was generated with the PDF Toolkit CLI.", "Edit this JSON file to change it."]
+    },
+    {
+      "heading": "Results",
+      "table": [["Item", "Qty", "Price"], ["Apple", 3, "1.50"], ["Pear", 5, "2.25"]]
+    }
+  ]
+}

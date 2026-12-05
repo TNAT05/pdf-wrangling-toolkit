@@ -1,0 +1,13 @@
+{
+  "number": "INV-001",
+  "date": "2026-12-05",
+  "seller": "Example Supplies Ltd\n1 High Street",
+  "buyer": "Sample Customer\n2 Low Road",
+  "currency": "USD",
+  "tax_rate": 10,
+  "items": [
+    {"description": "Widget", "quantity": 2, "unit_price": "9.99"},
+    {"description": "Gadget", "quantity": 1, "unit_price": "24.50"}
+  ],
+  "notes": "Payment due within 30 days."
+}
