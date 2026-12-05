@@ -158,6 +158,7 @@ The suite generates its own small PDFs, so nothing needs downloading. Tests that
 | [docs/lab-report-outline.md](docs/lab-report-outline.md) | Fill-in outline for the Lab 3 report |
 | [docs/roadmap.md](docs/roadmap.md) | Current capabilities versus planned improvements |
 | [docs/environment-setup.md](docs/environment-setup.md) | Python 3.12, virtual environment, dependencies, Tesseract |
+| [docs/github-workflow.md](docs/github-workflow.md) | Git setup, `.gitignore`, commit messages, branches and pull requests |
 | [docs/stage3-features.md](docs/stage3-features.md) | Feature map with function names, examples, limitations |
 | [docs/test-plan.md](docs/test-plan.md) | What the pytest suite covers and what it does not |
 | [docs/rag-guide.md](docs/rag-guide.md) | Optional local question answering |

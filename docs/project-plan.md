@@ -20,7 +20,7 @@ Each stage builds on the one before it. Finish and commit a stage before startin
 | 5 | Testing | pytest suite in `tests/` with generated sample PDFs | Done (see [test-plan.md](test-plan.md)) |
 | 6 | Optional RAG system | Only built if explicitly requested | Done (requested; optional, local; see [rag-guide.md](rag-guide.md)) |
 | 7 | Documentation | README, usage guide, lab report outline, roadmap | Done: [README](../README.md), [usage.md](usage.md), [lab-report-outline.md](lab-report-outline.md), [roadmap.md](roadmap.md) |
-| 8 | GitHub workflow | `.gitignore`, commit conventions, branching, initial commits | Not started |
+| 8 | GitHub workflow | `.gitignore`, commit conventions, branching, initial commits | Written ([guide](github-workflow.md)) |
 
 ### Stage 1: Project plan and folder structure
 - Record the stages, the intended libraries and the folder layout (this file).

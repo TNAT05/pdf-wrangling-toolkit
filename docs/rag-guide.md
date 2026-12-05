@@ -77,7 +77,7 @@ Custom embedders and LLMs only need `embed(texts)`, `spec()`, `name`, `dimension
 ## Privacy and data flow
 
 * Today: **no network use.** Text extraction, embedding, search and answering all run on your computer.
-* The index folder (`manifest.json`, `chunks.json`, `vectors.npy`) **contains the text of your documents**. Treat it like the PDFs: do not commit it (the repository has no `.gitignore` yet, so keep indexes outside the project folder or add one), and delete it when you no longer need it.
+* The index folder (`manifest.json`, `chunks.json`, `vectors.npy`) **contains the text of your documents**. Treat it like the PDFs: do not commit it (the repository `.gitignore` covers index folders named `.rag/`, `rag-index*/` or `my-index/`; keep any other index outside the project folder), and delete it when you no longer need it.
 * Ollama keeps everything on this computer. If an external LLM or embedding API were ever connected, the question and the retrieved passages (or all chunk text, for embeddings) would be sent to that provider. That would need your approval, a key supplied through an environment variable (never stored in files), and documentation here.
 
 ## Limitations

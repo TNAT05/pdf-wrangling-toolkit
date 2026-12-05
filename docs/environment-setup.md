@@ -96,7 +96,7 @@ python -m pip install --upgrade pip
 
 Using `python -m pip` (rather than plain `pip`) guarantees that packages go into the active `.venv`.
 
-> **Do not commit `.venv`.** It is large and specific to your computer. A `.gitignore` that excludes it is added in Stage 8; until then, do not run `git add .venv`.
+> **Do not commit `.venv`.** It is large and specific to your computer. The repository `.gitignore` excludes it; see [github-workflow.md](github-workflow.md).
 
 ---
 
