@@ -1,6 +1,6 @@
-"""Focused interface checks for the Stage 4 CLI (help, validation, dispatch, exit codes).
+"""CLI: help, argument validation (exit 2), representative dispatch (exit 0) and failures (exit 1).
 
-The broader pytest plan (edge cases per feature module) belongs to Stage 5.
+Per-feature edge cases live in the other tests/test_* folders; this file only exercises the interface.
 """
 import argparse
 import json
@@ -17,6 +17,7 @@ with warnings.catch_warnings():
     import pymupdf
 
 from pdf_toolkit import cli  # noqa: E402
+import pdf_toolkit.ocr as cli_ocr  # noqa: E402
 from pdf_toolkit.exceptions import OCRUnavailableError  # noqa: E402
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
@@ -373,7 +374,15 @@ def test_ocr_dispatch_and_missing_tesseract(capsys, text_pdf, tmp_path, monkeypa
     assert run(capsys, "ocr", "text", text_pdf, "--psm", "99")[0] == 2
 
 
-@pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract executable not installed")
+def _tesseract_ready() -> bool:
+    try:
+        cli_ocr.check_tesseract("eng")
+        return True
+    except OCRUnavailableError:
+        return False
+
+
+@pytest.mark.skipif(not _tesseract_ready(), reason="Tesseract executable and/or 'eng' language data not installed")
 def test_ocr_real_run(capsys, scanned_pdf):
     code, o, _ = run(capsys, "ocr", "text", scanned_pdf)
     assert code == 0 and "INVOICE" in o.upper()
@@ -388,3 +397,110 @@ def test_python_dash_m_entry_point(text_pdf):
     r = subprocess.run([sys.executable, "-m", "pdf_toolkit", "extract", "text", "missing.pdf"],
                        capture_output=True, text=True, env={"PYTHONPATH": env_src, "PATH": ""})
     assert r.returncode == 2 and "file not found" in r.stderr
+
+
+# ---------------------------------------------------------------- Stage 5 additions
+INPUT_COMMANDS = [("extract", c) for c in ("text", "images", "links", "tables", "metadata", "toc",
+                                           "annotations", "words", "blocks", "drawings")]
+
+
+@pytest.mark.parametrize("group,command", INPUT_COMMANDS)
+def test_extract_commands_reject_missing_input_with_exit_2(capsys, tmp_path, group, command):
+    extra = ["-o", tmp_path / "out"] if command == "images" else []
+    code, _, err = run(capsys, group, command, tmp_path / "ghost.pdf", *extra)
+    assert code == 2 and "file not found" in err
+
+
+@pytest.mark.parametrize("command", ["text", "metadata", "toc", "links", "annotations", "words"])
+def test_corrupt_and_non_pdf_inputs_exit_1_with_message(capsys, corrupt_pdf, not_a_pdf, empty_file, command):
+    for bad in (corrupt_pdf, not_a_pdf, empty_file):
+        code, out, err = run(capsys, "extract", command, bad)
+        assert code == 1 and out == "" and "Could not open" in err
+        assert "Traceback" not in err
+
+
+def test_wrong_password_exit_1_and_missing_password_message(capsys, encrypted_pdf):
+    code, _, err = run(capsys, "extract", "text", encrypted_pdf)
+    assert code == 1 and "Supply the correct password" in err
+    code, _, err = run(capsys, "extract", "text", encrypted_pdf, "--password", "nope-nope")
+    assert code == 1 and "nope-nope" not in err
+    code, out, _ = run(capsys, "extract", "text", encrypted_pdf, "--password", "open-sesame")
+    assert code == 0 and "Page 1 hello world" in out
+
+
+def test_password_options_are_mutually_exclusive(capsys, encrypted_pdf):
+    code, _, err = run(capsys, "extract", "text", encrypted_pdf, "--password", "a", "--password-env", "B")
+    assert code == 2 and "not allowed with" in err
+
+
+def test_extract_layout_commands_json(capsys, text_pdf):
+    code, out, _ = run(capsys, "extract", "words", text_pdf, "--pages", "1", "--json")
+    words = json.loads(out)
+    assert code == 0 and any(w["text"] == "hello" for w in words)
+    code, out, _ = run(capsys, "extract", "blocks", text_pdf, "--pages", "1", "--json")
+    assert code == 0 and json.loads(out)
+    code, out, _ = run(capsys, "extract", "drawings", text_pdf, "--pages", "2")
+    assert code == 0 and out.strip()
+
+
+def test_extract_images_command_with_real_image(capsys, image_pdf, tmp_path):
+    code, out, _ = run(capsys, "extract", "images", image_pdf, "-o", tmp_path / "emb")
+    assert code == 0 and "Extracted 2 image" in out and len(list((tmp_path / "emb").iterdir())) == 2
+
+
+def test_extract_empty_results_still_exit_0(capsys, blank_pdf):
+    for command in ("links", "annotations", "toc"):
+        assert run(capsys, "extract", command, blank_pdf)[0] == 0
+
+
+def test_split_modes_via_cli(capsys, multipage_pdf, tmp_path):
+    code, _, _ = run(capsys, "pages", "split", multipage_pdf, "--output-dir", tmp_path / "r", "--ranges", "1-2", "3-5")
+    assert code == 0 and [page_count(p) for p in sorted((tmp_path / "r").iterdir())] == [2, 3]
+    code, _, _ = run(capsys, "pages", "split", multipage_pdf, "--output-dir", tmp_path / "each")
+    assert code == 0 and len(list((tmp_path / "each").iterdir())) == 5
+    assert run(capsys, "pages", "split", multipage_pdf, "--output-dir", tmp_path / "x", "--every", "2", "--ranges", "1-2")[0] == 2
+    # a range past the end is only detectable once the PDF is open, so it is an operation failure (exit 1)
+    assert run(capsys, "pages", "split", multipage_pdf, "--output-dir", tmp_path / "y", "--ranges", "1-9")[0] == 1
+    assert not (tmp_path / "y").exists() or not list((tmp_path / "y").iterdir())
+
+
+def test_page_range_failure_leaves_no_output(capsys, multipage_pdf, tmp_path):
+    out = tmp_path / "o.pdf"
+    assert run(capsys, "pages", "remove", multipage_pdf, out, "--pages", "1-5")[0] == 1      # would remove every page
+    assert not out.exists()
+    assert run(capsys, "pages", "extract", multipage_pdf, out, "--pages", "9")[0] == 1       # past the end
+    assert not out.exists()
+
+
+def test_intelligence_invoice_cli(capsys, tmp_path):
+    from pdf_toolkit.generation import Invoice, LineItem, generate_invoice
+    src = generate_invoice(tmp_path / "inv.pdf", Invoice("INV-5", "2024-03-01", "Acme", "Bob", [LineItem("W", 2, "10")], tax_rate=10))
+    code, out, _ = run(capsys, "intelligence", "invoice", src)
+    data = json.loads(out)
+    assert code == 0 and data["fields"]["invoice_number"]["value"] == "INV-5" and data["fields"]["total"]["value"] == "22.00"
+    code, _, err = run(capsys, "intelligence", "invoice", tmp_path / "ghost.pdf")
+    assert code == 2
+
+
+def test_intelligence_scanned_without_ocr_fails_cleanly(capsys, blank_pdf):
+    code, _, err = run(capsys, "intelligence", "receipt", blank_pdf, "--no-ocr")
+    assert code == 1 and "No text layer" in err
+
+
+def test_ocr_searchable_dispatch_without_tesseract(capsys, scanned_pdf, tmp_path, monkeypatch):
+    import pdf_toolkit.ocr as ocr_pkg
+    seen = {}
+
+    def fake(src, output, pages=None, lang="eng", dpi=300, preprocess=True, password=None, overwrite=False):
+        seen.update(lang=lang, dpi=dpi, preprocess=preprocess)
+        Path(output).write_bytes(b"%PDF-fake")
+        return Path(output)
+
+    monkeypatch.setattr(ocr_pkg, "ocr_to_searchable_pdf", fake)
+    code, _, _ = run(capsys, "ocr", "searchable", scanned_pdf, tmp_path / "s.pdf", "--lang", "eng", "--dpi", "200", "--no-preprocess")
+    assert code == 0 and seen == {"lang": "eng", "dpi": 200, "preprocess": False}
+
+
+def test_compress_command_reports_sizes(capsys, image_pdf, tmp_path):
+    code, out, _ = run(capsys, "secure", "compress", image_pdf, tmp_path / "c.pdf", "--image-dpi", "50")
+    assert code == 0 and (tmp_path / "c.pdf").exists()

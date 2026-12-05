@@ -17,7 +17,7 @@ Each stage builds on the one before it. Finish and commit a stage before startin
 | 2 | Environment setup | Python version, `requirements*.txt`, `pyproject.toml`, Tesseract install notes | In progress |
 | 3 | Modular feature implementation | Code in `src/pdf_toolkit/` | Done (see [stage3-features.md](stage3-features.md)) |
 | 4 | User interface | `cli.py` or a simple Streamlit app | Not started |
-| 5 | Testing | pytest suite in `tests/` with sample PDFs | Not started |
+| 5 | Testing | pytest suite in `tests/` with generated sample PDFs | Done (see [test-plan.md](test-plan.md)) |
 | 6 | Optional RAG system | Only built if explicitly requested | Not planned |
 | 7 | Documentation | README, usage guide, lab report outline, roadmap | Not started |
 | 8 | GitHub workflow | `.gitignore`, commit conventions, branching, initial commits | Not started |

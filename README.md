@@ -2,7 +2,7 @@
 
 PDF Toolkit for the Data Wrangling Lab 3 assignment: a modular Python package for extracting, editing, generating, converting, securing and OCR-ing PDF files.
 
-**Status:** Stage 4 (command-line interface, `src/pdf_toolkit/cli.py`) sits on top of the Stage 3 feature modules. No Streamlit UI yet; only focused checks exist, not the full test plan (Stage 5).
+**Status:** Stage 5 (pytest suite and [test plan](docs/test-plan.md)) covers the Stage 3 feature modules and the Stage 4 command-line interface (`src/pdf_toolkit/cli.py`). No Streamlit UI yet.
 
 ## Setup
 
@@ -12,7 +12,7 @@ To set up Python 3.12, a `.venv` virtual environment, the packages in [`requirem
 
 See [docs/project-plan.md](docs/project-plan.md) for the full staged plan, the recommended folder structure, the intended libraries and known limitations.
 
-`.gitkeep` files remain only in folders that are still empty (`tests/samples/`).
+`.gitkeep` files remain only in folders that are still empty (`tests/samples/`, which stays empty because test PDFs are generated, not stored).
 
 ## Features
 
@@ -61,4 +61,12 @@ Limits worth knowing:
 - OCR needs the **Tesseract executable and language data installed separately** (see [docs/environment-setup.md](docs/environment-setup.md)) and handles printed text only. Scanned handwriting will not be read reliably and there is no handwriting command.
 - Table detection works best on ruled tables (`--borderless` is a rough guess); `convert docx` is best-effort; `secure fill` supports AcroForm fields only (no XFA or flat forms); `pages crop` hides content but does not remove it; invoice/receipt extraction is rule-based and must be checked by a person.
 
-Interface checks: `python -m pytest tests/test_cli` (needs `pytest`, and the OCR run needs Tesseract).
+## Tests
+
+```bash
+python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The suite generates its own small PDFs, so nothing needs downloading. Tests that call the real Tesseract engine are skipped when it is not installed (`python -m pytest -rs` shows why). See [docs/test-plan.md](docs/test-plan.md) for coverage, known limitations and how to run the OCR tests.

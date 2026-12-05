@@ -1,0 +1,6 @@
+# Development / test dependencies (Stage 5). Install after requirements.txt:
+#   python -m pip install -r requirements.txt
+#   python -m pip install -r requirements-dev.txt
+# The first line pulls in the runtime packages, so this file alone is also enough.
+-r requirements.txt
+pytest

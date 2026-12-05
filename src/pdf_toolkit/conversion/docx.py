@@ -22,7 +22,7 @@ def pdf_to_docx(src: PathLike, output: PathLike, pages: PageSpec = None,
     out = prepare_output(output, overwrite, src)
     doc = open_pdf(p, password)
     try:
-        if doc.is_encrypted and password:
+        if (doc.is_encrypted or doc.needs_pass) and password:  # is_encrypted flips to False after authenticate()
             raise UnsupportedFeatureError(
                 "Decrypt the PDF first (security.decrypt_pdf); pdf2docx cannot open it with a password.")
         idx = parse_pages(pages, len(doc))
