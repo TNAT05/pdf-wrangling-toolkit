@@ -10,26 +10,27 @@ from ..exceptions import UnsupportedFeatureError
 from ..extraction.tables import extract_tables
 
 
-def _tables_or_raise(src, pages, password, table_settings, header):
-    tables = extract_tables(src, pages, password, table_settings, header)
+def _tables_or_raise(src, pages, password, table_settings, header, **opts):
+    tables = extract_tables(src, pages, password, table_settings, header, **opts)
     if not tables:
         raise UnsupportedFeatureError(
             "No tables detected. Table detection works best on ruled tables; for "
-            "borderless tables try table_settings={'vertical_strategy': 'text', "
-            "'horizontal_strategy': 'text'}. Scanned PDFs need OCR first.")
+            "borderless tables pass borderless=True. Scanned PDFs need OCR first.")
     return tables
 
 
 def pdf_tables_to_excel(src: PathLike, output: PathLike, pages: PageSpec = None,
                         password: str | None = None, table_settings: dict | None = None,
-                        header: bool = True, overwrite: bool = False) -> Path:
+                        header: bool = True, overwrite: bool = False, *,
+                        borderless: bool = False, merge_continued: bool = False) -> Path:
     """Write every detected table to its own sheet (``p{page}_t{n}``) of an .xlsx file.
 
     Raises UnsupportedFeatureError if no tables are found. Cell values stay text
     (as read from the PDF); convert numeric columns yourself if needed.
     """
     out = prepare_output(output, overwrite, src)
-    tables = _tables_or_raise(src, pages, password, table_settings, header)
+    tables = _tables_or_raise(src, pages, password, table_settings, header,
+                            borderless=borderless, merge_continued=merge_continued)
     counters: dict[int, int] = {}
     with pd.ExcelWriter(out, engine="openpyxl") as xw:
         for page, df in tables:
@@ -40,9 +41,11 @@ def pdf_tables_to_excel(src: PathLike, output: PathLike, pages: PageSpec = None,
 
 def pdf_tables_to_csv(src: PathLike, output_dir: PathLike, pages: PageSpec = None,
                       password: str | None = None, table_settings: dict | None = None,
-                      header: bool = True, overwrite: bool = False) -> list[Path]:
+                      header: bool = True, overwrite: bool = False, *,
+                      borderless: bool = False, merge_continued: bool = False) -> list[Path]:
     """Write each table to ``<stem>_p{page}_t{n}.csv`` in ``output_dir`` (UTF-8)."""
-    tables = _tables_or_raise(src, pages, password, table_settings, header)
+    tables = _tables_or_raise(src, pages, password, table_settings, header,
+                            borderless=borderless, merge_continued=merge_continued)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     counters: dict[int, int] = {}

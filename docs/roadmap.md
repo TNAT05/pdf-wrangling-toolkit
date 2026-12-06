@@ -7,7 +7,7 @@ This page separates what the toolkit **does today** from what could be **improve
 | Area | Status | Notes |
 |---|---|---|
 | Extraction (text, images, links, metadata, bookmarks, coordinates, drawings, annotations) | Implemented | Metadata and bookmarks are only as good as what the PDF declares |
-| Table extraction | Partial | Best on tables with drawn borders; borderless is a rough guess |
+| Table extraction | Partial | Best on tables with drawn borders; borderless is a heuristic (see usage.md) |
 | Page editing (extract, remove, add, insert, split, rotate, merge, combine, crop) | Implemented | Crop hides content, it does not remove it |
 | Report and invoice generation, text and image watermarks | Implemented | Text watermarks are Latin-1 only |
 | Conversion to TXT, HTML, images, Excel, CSV | Implemented | HTML is readable, not pixel-perfect |

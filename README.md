@@ -151,7 +151,7 @@ The suite generates its own small PDFs, so nothing needs downloading. Tests that
 ## Limitations
 
 - **OCR needs Tesseract.** The Tesseract executable and language data are separate installs ([setup guide](docs/environment-setup.md#4-install-the-tesseract-ocr-engine)). OCR is meant for printed text. **Handwriting OCR may be inaccurate or unusable**, so there is no handwriting mode. Always check OCR output.
-- **Conversion and tables depend on layout.** PDF to DOCX is best-effort: multi-column pages, complex or borderless tables, unusual fonts and scanned pages may not convert cleanly, and layout is not preserved in every case. Table extraction works best on tables with drawn borders; `--borderless` is a rough guess; tables that span pages arrive as separate tables.
+- **Conversion and tables depend on layout.** PDF to DOCX is best-effort: multi-column pages, complex or borderless tables, unusual fonts and scanned pages may not convert cleanly, and layout is not preserved in every case. Table extraction works best on tables with drawn borders; `--borderless` is a heuristic (word positions, one table per page, checked on real documents but not guaranteed); tables that span pages arrive as separate tables unless you add `--merge-continued`.
 - **Copy/print restrictions may not be honoured by every PDF reader.** Only the user (open) password reliably stops people reading a file. Restrictions also only bind people who do not know the owner password, so use a different owner password from the user password.
 - **Cropping hides content, it does not remove it.** Do not use `pages crop` to redact. Watermarks can be removed with PDF editing tools.
 - **Forms:** AcroForm fields only (no XFA or flat "print and fill" PDFs).

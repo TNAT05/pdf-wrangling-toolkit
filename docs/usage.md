@@ -76,7 +76,7 @@ python -m pdf_toolkit convert csv    scratch/report.pdf --output-dir scratch/csv
 
 Things to know:
 
-- **Detection depends on layout.** It works best on tables with drawn borders. For tables without borders add `--borderless`, which guesses from text positions and needs manual checking. Tables that continue over several pages come back as separate tables.
+- **Detection depends on layout.** It works best on tables with drawn borders. For tables without borders add `--borderless`: it works from word positions, drops one-column text, keeps spaces between words, merges wrapped lines into one cell per row and removes empty columns. It assumes one table per page and wide-enough gaps between columns, so check the result. Tables that continue over several pages come back as separate tables unless you add `--merge-continued`, which joins them only when the header row repeats and any caption above says "(Continued)".
 - **Cells are text.** Numbers such as `1.50` are kept as the text in the PDF, not converted to numbers. Convert them yourself in pandas if you need maths.
 - If no table is found, `extract tables` prints a "No tables detected" message (exit status `0`), while `convert excel` and `convert csv` stop with that message and exit status `1` because there is nothing to save.
 - `--no-header` stops the first row being used as column names. With `--no-header` the saved files begin with a `0,1,...` label line before the data rows (a known quirk, see [test-plan.md](test-plan.md)).

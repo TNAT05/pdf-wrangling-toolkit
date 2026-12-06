@@ -40,7 +40,7 @@ Good to know (partial or limited features):
     only the open (user) password reliably stops people reading the file.
   * OCR needs the Tesseract program and language data installed separately, handles
     printed text only, and does NOT reliably read handwriting (no handwriting mode).
-  * Table detection works best on ruled tables; --borderless is a rough guess.
+  * Table detection works best on ruled tables; --borderless is a heuristic (one table per page).
   * PDF -> DOCX is best-effort (multi-column pages, complex tables and scans convert
     poorly). Form filling supports AcroForm fields only (no XFA / flat forms).
   * Crop only hides content outside the box; it does not remove or redact it.
@@ -260,12 +260,16 @@ def _outdir(p, flag: str = "--output-dir", help: str = "folder for the output fi
 
 def _table_opts(p) -> None:
     p.add_argument("--borderless", action="store_true",
-                   help="try text-position table detection for tables without ruling lines (rough)")
+                   help="detect tables without ruling lines from word positions (heuristic; "
+                        "check the result)")
+    p.add_argument("--merge-continued", action="store_true",
+                   help="join a table to the one on the previous page when its header row repeats "
+                        "(and its caption, if any, says 'Continued')")
     p.add_argument("--no-header", action="store_true", help="do not treat the first row as column names")
 
 
-def _table_settings(a) -> dict | None:
-    return {"vertical_strategy": "text", "horizontal_strategy": "text"} if a.borderless else None
+def _table_kwargs(a) -> dict:
+    return {"borderless": a.borderless, "merge_continued": a.merge_continued}
 
 
 def _save_pdf(a, inputs: Sequence[Path] | None = None) -> Path:
@@ -318,9 +322,10 @@ def cmd_extract_links(a) -> int:
 
 def cmd_extract_tables(a) -> int:
     from .extraction import extract_tables
-    tables = extract_tables(a.pdf, a.pages, _pw(a), _table_settings(a), header=not a.no_header)
+    tables = extract_tables(a.pdf, a.pages, _pw(a), None, header=not a.no_header, **_table_kwargs(a))
     if a.json:
-        _json([{"page": pg, "columns": [str(c) for c in df.columns], "rows": df.values.tolist()}
+        _json([{"page": pg, "columns": [str(c) for c in df.columns], "rows": df.values.tolist(),
+                **({"pages": df.attrs["pages"]} if "pages" in df.attrs else {})}
                for pg, df in tables])
         return EXIT_OK
     if not tables:
@@ -629,8 +634,8 @@ def cmd_convert_docx(a) -> int:
 def cmd_convert_excel(a) -> int:
     from .conversion import pdf_tables_to_excel
     out = check_output_file(a.output, suffixes=(".xlsx",), overwrite=a.overwrite, inputs=[a.pdf])
-    res = pdf_tables_to_excel(a.pdf, out, a.pages, _pw(a), _table_settings(a),
-                              not a.no_header, a.overwrite)
+    res = pdf_tables_to_excel(a.pdf, out, a.pages, _pw(a), None,
+                              not a.no_header, a.overwrite, **_table_kwargs(a))
     print(f"Wrote {res} (one sheet per table, values kept as text)")
     return EXIT_OK
 
@@ -638,8 +643,8 @@ def cmd_convert_excel(a) -> int:
 def cmd_convert_csv(a) -> int:
     from .conversion import pdf_tables_to_csv
     out = check_output_dir(a.output_dir)
-    paths = pdf_tables_to_csv(a.pdf, out, a.pages, _pw(a), _table_settings(a),
-                              not a.no_header, a.overwrite)
+    paths = pdf_tables_to_csv(a.pdf, out, a.pages, _pw(a), None,
+                              not a.no_header, a.overwrite, **_table_kwargs(a))
     print(f"Wrote {len(paths)} CSV file(s) to {out}")
     return EXIT_OK
 
