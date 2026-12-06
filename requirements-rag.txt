@@ -18,6 +18,6 @@ chromadb
 # for embeddings and one for answers (one-time downloads you start yourself; the toolkit never
 # downloads models):
 #   ollama pull nomic-embed-text
-#   ollama pull llama3.2
+#   ollama pull llama3.1:8b   (about 5 GB)
 # The toolkit talks to it over localhost with the Python standard library, so no HTTP client
 # package is needed. See docs/rag-guide.md.

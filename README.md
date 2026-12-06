@@ -131,7 +131,7 @@ An optional, fully local feature answers questions about your PDFs with page cit
 
 ```bash
 python -m pip install -r requirements-rag.txt     # adds ChromaDB (optional dependency)
-ollama pull nomic-embed-text && ollama pull llama3.2
+ollama pull nomic-embed-text && ollama pull llama3.1:8b   # llama3.1:8b is about 5 GB
 python -m pdf_toolkit rag index my-index contract.pdf
 python -m pdf_toolkit rag ask my-index "How long is the notice period?"
 ```

@@ -2,7 +2,7 @@
 
 They are skipped, with the reason shown by ``pytest -rs``, unless Ollama answers on localhost
 and both configured models are already installed. They never download anything: install the
-models yourself (``ollama pull nomic-embed-text`` and ``ollama pull llama3.2``) or point the
+models yourself (``ollama pull nomic-embed-text`` and ``ollama pull llama3.1:8b``) or point the
 tests at other installed models with PDF_TOOLKIT_EMBED_MODEL / PDF_TOOLKIT_CHAT_MODEL (and
 PDF_TOOLKIT_OLLAMA_URL for a non-default port).
 

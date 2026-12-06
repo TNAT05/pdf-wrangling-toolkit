@@ -124,6 +124,27 @@ Choose two or three short end-to-end examples. For each: the input file (and whe
 
 If you timed anything or measured OCR/extraction accuracy, give the method (documents, number of runs, hardware) and the raw numbers `[your data]`. If you did not, write "not measured" rather than quoting a figure.
 
+### 4.5 Real-Ollama RAG run (measured by the project author)
+
+Document: `NIST.AI.100-1.pdf` (50 pages, 178 chunks), embeddings `nomic-embed-text`, default `--min-score 0.30`, run on the author's own machine with a real local Ollama.
+
+**Chat model choice.** With `llama3.2` the question about the four core functions of the AI RMF received an uncited answer, and the toolkit refused it (a false refusal, the same weakness seen earlier as a bare `[1]` reply). The default chat model was therefore changed to `llama3.1:8b` (about 5 GB). `--chat-model` and `PDF_TOOLKIT_CHAT_MODEL` still override it.
+
+Results with `llama3.1:8b` (score = best retrieved passage):
+
+| # | Question | Outcome | Page(s) | Score |
+|---|----------|---------|---------|-------|
+| 1 | Four core functions of the AI RMF | correct | 25 | 0.78 |
+| 2 | What is GOVERN? | correct | 26 | 0.77 |
+| 3 | Trustworthy AI characteristics | correct | 17 | 0.87 |
+| 4 | Who published it and when | partial: names NIST, no year | 8 | 0.74 |
+| 5 | Reworded: post-launch monitoring | correct | 19 | 0.78 |
+| 6 | Reworded: unfair outcomes | correct | 22, 23 | 0.77, 0.72 |
+| 7 | MAP vs MEASURE (two-page question) | weak: only MEASURE answered | 33 | 0.61 |
+| 8 | Unrelated (cookies; World Cup) | both refused | n/a | 0.39, 0.42 |
+
+**Observation.** Correct answers scored 0.61 to 0.87 while unrelated questions peaked at 0.42, so the 0.30 default `--min-score` is low. A value near 0.45 may separate the two better, but this was **not tested** and the default was not changed. Limits: one document, eight questions, one run each; question 7 shows multi-page comparison questions remain weak.
+
 ## 5. Discussion and limitations
 
 Be specific and honest. A good report shows the writer understands where the tool breaks. Start from this list, and add what you observed:

@@ -11,7 +11,7 @@ RAG (retrieval-augmented generation) means: find the passages of your PDFs that 
 | 3. Embed | Every chunk is turned into a vector by a **local Ollama embedding model** (default `nomic-embed-text`). Passages with similar meaning get nearby vectors even when they share no words ("reimbursed" finds "refund"). | `rag/ollama.py` |
 | 4. Store | Vectors, chunk text and metadata (`source`, `page`, position, file SHA-256) are saved in a **persistent local vector database** (ChromaDB, cosine similarity) inside the index folder. | `rag/store.py` |
 | 5. Retrieve | The question is embedded with the same model and the `--top-k` (default 4) nearest chunks are fetched. Chunks scoring below `--min-score` (default 0.30) are dropped. | `rag/pipeline.py` |
-| 6. Generate | The question and the surviving passages, numbered `[1]`, `[2]`... with their source and page, go to a **local Ollama chat model** (default `llama3.2`) with rules: use only the passages, cite their numbers, reply `INSUFFICIENT_CONTEXT` if they do not contain the answer. | `rag/llm.py`, `rag/ollama.py` |
+| 6. Generate | The question and the surviving passages, numbered `[1]`, `[2]`... with their source and page, go to a **local Ollama chat model** (default `llama3.1:8b`, about 5 GB) with rules: use only the passages, cite their numbers, reply `INSUFFICIENT_CONTEXT` if they do not contain the answer. | `rag/llm.py`, `rag/ollama.py` |
 | 7. Cite and check | Citations are built from the stored metadata for the passage numbers the reply actually used. The model's own text is never trusted for citations (see below). | `rag/pipeline.py` |
 
 The older word-matching embedder and the quote-the-passages answerer were **removed**. There is no mode that matches on shared words or fakes an answer without a model: if Ollama is not running, the commands stop and tell you why. Indexes built by that older version cannot be reused; rebuild them with `rag index ... --overwrite`.
@@ -31,7 +31,7 @@ The older word-matching embedder and the quote-the-passages answerer were **remo
 
    ```bash
    ollama pull nomic-embed-text      # embeddings
-   ollama pull llama3.2              # answers (any chat model you prefer works)
+   ollama pull llama3.1:8b           # answers, about 5 GB (any chat model you prefer works)
    ollama list                       # confirm both are installed
    ```
 
@@ -41,7 +41,7 @@ The older word-matching embedder and the quote-the-passages answerer were **remo
    |---|---|---|---|
    | Ollama address | `--ollama-url` | `PDF_TOOLKIT_OLLAMA_URL` | `http://localhost:11434` |
    | Embedding model | `--embed-model` | `PDF_TOOLKIT_EMBED_MODEL` | `nomic-embed-text` |
-   | Chat model | `--chat-model` | `PDF_TOOLKIT_CHAT_MODEL` | `llama3.2` |
+   | Chat model | `--chat-model` | `PDF_TOOLKIT_CHAT_MODEL` | `llama3.1:8b` |
 
    ```bash
    # PowerShell                                    # bash
@@ -106,7 +106,7 @@ from pdf_toolkit.rag import OllamaEmbedder, OllamaLLM, RAGIndex, build_index
 build_index(["contract.pdf"], "my-index", embedder=OllamaEmbedder("nomic-embed-text"),
             chunk_size=600, overlap=100)
 index = RAGIndex.load("my-index")                       # embedder recreated from the index
-answer = index.ask("What is the notice period?", OllamaLLM("llama3.2"))
+answer = index.ask("What is the notice period?", OllamaLLM("llama3.1:8b"))
 print(answer.supported, answer.answer, [(c.source, c.page) for c in answer.citations])
 index.close()
 ```
@@ -127,7 +127,7 @@ Another embedder or LLM only needs `embed(texts)`, `spec()`, `name`, `dimension`
 ## Limitations
 
 * **Quality depends on your models.** Small chat models follow the citation rules less reliably and can misstate a cited passage; the code only verifies that cited passages *exist and were provided*, not that they entail the claim. Always open the cited page.
-* **`--min-score` is model-dependent.** Cosine scores differ between embedding models. The default 0.30 only removes clearly unrelated passages; it was not tuned on real documents. Use `rag ask --retrieve-only` to look at scores for your model and adjust. The abstention decision ultimately rests on the chat model's `INSUFFICIENT_CONTEXT` and the citation check.
+* **`--min-score` is model-dependent.** Cosine scores differ between embedding models. The default 0.30 only removes clearly unrelated passages; it was not tuned on real documents. In one real run (50-page NIST PDF, `nomic-embed-text`) correct answers scored 0.61 to 0.87 and unrelated questions peaked at 0.42, so a value near 0.45 may separate them better (untested). Use `rag ask --retrieve-only` to look at scores for your model and adjust. The abstention decision ultimately rests on the chat model's `INSUFFICIENT_CONTEXT` and the citation check.
 * **Embedding prompts:** some embedding models work better with task prefixes (for example `search_query:` for `nomic-embed-text`). The toolkit sends plain text and does not add them.
 * **Chunking** is fixed-size character windows with no awareness of sentences, headings or tables. A fact split across a page break is split across chunks. Table and multi-column text may extract in an odd order.
 * **Scanned pages** have no text layer and are skipped with a warning; run `ocr searchable` first.

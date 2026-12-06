@@ -20,7 +20,7 @@ from ..exceptions import RAGDependencyError, RAGError
 
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 DEFAULT_EMBED_MODEL = "nomic-embed-text"
-DEFAULT_CHAT_MODEL = "llama3.2"
+DEFAULT_CHAT_MODEL = "llama3.1:8b"
 ENV_URL = "PDF_TOOLKIT_OLLAMA_URL"
 ENV_EMBED_MODEL = "PDF_TOOLKIT_EMBED_MODEL"
 ENV_CHAT_MODEL = "PDF_TOOLKIT_CHAT_MODEL"
@@ -39,7 +39,7 @@ def default_embed_model() -> str:
 
 
 def default_chat_model() -> str:
-    """Answer model name: ``$PDF_TOOLKIT_CHAT_MODEL`` or ``llama3.2``."""
+    """Answer model name: ``$PDF_TOOLKIT_CHAT_MODEL`` or ``llama3.1:8b``."""
     return os.environ.get(ENV_CHAT_MODEL) or DEFAULT_CHAT_MODEL
 
 
@@ -162,7 +162,7 @@ class OllamaLLM:
                  timeout: float = 120.0, temperature: float = 0.0) -> None:
         self.model = (model or default_chat_model()).strip()
         if not self.model:
-            raise RAGError("An Ollama chat model name is required (for example 'llama3.2').")
+            raise RAGError("An Ollama chat model name is required (for example 'llama3.1:8b').")
         self.client = OllamaClient(base_url, timeout)
         self.temperature = temperature
         self.name = f"ollama:{self.model}"
