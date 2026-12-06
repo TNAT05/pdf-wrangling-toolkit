@@ -11,7 +11,7 @@ from ..exceptions import RAGError, RAGIndexError
 from .chunking import (DEFAULT_CHUNK_OVERLAP, DEFAULT_CHUNK_SIZE, chunk_pdf,
                        validate_chunk_params)
 from .embeddings import Embedder, embedder_from_spec
-from .llm import INSUFFICIENT, LLM, build_prompt
+from .llm import INSUFFICIENT, LLM, build_prompt, build_retry_prompt
 from .models import Answer, Chunk, Citation, RetrievedChunk
 from .store import DEFAULT_BACKEND, VectorStore, create_store, open_store, remove_index
 
@@ -210,12 +210,17 @@ class RAGIndex:
                           reason=f"No passage reached the minimum relevance score "
                                  f"{min_score:.2f} (best: {best}).")
         warnings: list[str] = []
-        try:
-            reply = llm.generate(build_prompt(question, usable))
-        except RAGError:
-            raise
-        except Exception as exc:  # provider errors are provider-specific
-            raise RAGError(f"The LLM call failed: {type(exc).__name__}: {exc}") from exc
+        prompt = build_prompt(question, usable)
+        reply = self._generate(llm, prompt)
+        if _is_marker_only(reply):
+            # Small models sometimes answer with just "[1]". Retry once with a firmer prompt.
+            warnings.append("The model first replied with only a citation marker; asked again once.")
+            reply = self._generate(llm, build_retry_prompt(prompt))
+            if _is_marker_only(reply):
+                return Answer(question, NOT_SUPPORTED, False, [], retrieved,
+                              reason="The model returned only citation markers and no answer text, "
+                                     "even after one retry, so no answer is given. Try a larger chat model.",
+                              warnings=warnings)
         if not isinstance(reply, str) or not reply.strip() or INSUFFICIENT in reply:
             return Answer(question, NOT_SUPPORTED, False, [], retrieved,
                           reason="The model reported that the passages do not answer the question.")
@@ -229,6 +234,22 @@ class RAGIndex:
         citations = [Citation(n, usable[n - 1].chunk.source, usable[n - 1].chunk.page,
                               usable[n - 1].score, usable[n - 1].chunk.text) for n in used]
         return Answer(question, text, True, citations, retrieved, warnings=warnings)
+
+
+    @staticmethod
+    def _generate(llm: LLM, prompt: str) -> str:
+        try:
+            return llm.generate(prompt)
+        except RAGError:
+            raise
+        except Exception as exc:  # provider errors are provider-specific
+            raise RAGError(f"The LLM call failed: {type(exc).__name__}: {exc}") from exc
+
+
+def _is_marker_only(reply: object) -> bool:
+    """True for a reply that has citation markers but no words once they are removed (e.g. "[1]")."""
+    return (isinstance(reply, str) and bool(_MARKER.search(reply))
+            and not re.sub(r"[\s.,;:!?-]+", "", _MARKER.sub("", reply)))
 
 
 def _check_markers(reply: str, available: int) -> tuple[str, list[int], set[int]]:

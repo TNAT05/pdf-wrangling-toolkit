@@ -379,6 +379,38 @@ def test_llm_comma_markers_failures_and_empty_question(index_dir, embedder):
     assert not idx.ask("refund days", FakeLLM(""), min_score=0.0).supported
 
 
+class _Sequence:
+    name = "seq"
+
+    def __init__(self, *replies):
+        self.replies, self.prompts = list(replies), []
+
+    def generate(self, prompt):
+        self.prompts.append(prompt)
+        return self.replies.pop(0)
+
+
+def test_marker_only_reply_is_retried_once_then_reported_honestly(index_dir, embedder):
+    idx = load(index_dir, embedder)
+    q = "How quickly will I be reimbursed?"
+    llm = _Sequence("[1]", "Refunds take fourteen days. [1]")
+    ans = idx.ask(q, llm)
+    assert ans.supported and ans.answer.startswith("Refunds take") and len(llm.prompts) == 2
+    assert "only a citation marker" in llm.prompts[1] and any("asked again" in w for w in ans.warnings)
+    for bare in ("[1]", "[1][2]", " [1, 2]. ", "[9]"):
+        llm = _Sequence(bare, bare)
+        ans = idx.ask(q, llm, min_score=0.0)
+        assert not ans.supported and ans.citations == [] and ans.answer == NOT_SUPPORTED
+        assert "only citation markers" in ans.reason and len(llm.prompts) == 2
+    llm = _Sequence("[1]", "INSUFFICIENT_CONTEXT")
+    assert not idx.ask(q, llm).supported and len(llm.prompts) == 2
+
+
+def test_prompt_requires_sentence_before_citation(index_dir, embedder):
+    p = build_prompt("Q?", load(index_dir, embedder).retrieve("refund", 1))
+    assert "complete sentence" in p and "only a citation" in p
+
+
 def test_prompt_labels_passages_as_data(index_dir, embedder):
     hits = load(index_dir, embedder).retrieve("refund", 2)
     p = build_prompt("Q?", hits)

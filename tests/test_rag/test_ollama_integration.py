@@ -73,7 +73,7 @@ def index_dir(pdf, tmp_path_factory) -> Path:
 
 
 def test_real_embeddings_are_semantic_not_lexical(index_dir):
-    question = "How many days off do staff earn each month?"      # no content word shared with page 1
+    question = "How much paid leave does a worker gain every four weeks?"   # no content word shared with page 1
     assert words(question).isdisjoint(words(PAGES[0]))
     idx = RAGIndex.load(index_dir)
     hits = idx.retrieve(question, top_k=3)
